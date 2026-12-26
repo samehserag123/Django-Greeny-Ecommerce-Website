@@ -61,6 +61,7 @@ SITEMAPS = {'pages': PagesSitemap, 'products': ProductSitemap, 'brands': BrandSi
 
 
 def robots(request):
-    lines = ['User-agent: *', 'Disallow: /admin/', 'Disallow: /accounts/', 'Disallow: /orders/', 'Disallow: /wishlist/',
+    lines = ['User-agent: *', 'Disallow: /admin/', 'Disallow: /accounts/', 'Disallow: /orders/', 'Disallow: /sales/', 'Disallow: /stock/',
+             'Disallow: /wishlist/',
              'Disallow: /compare/', f"Sitemap: {request.build_absolute_uri(reverse('sitemap'))}"]
     return HttpResponse('\n'.join(lines), content_type='text/plain')

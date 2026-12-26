@@ -37,6 +37,8 @@ urlpatterns = [
     path('compare/<int:pk>', lists.toggle_compare, name='toggle_compare'),
     path('sitemap.xml', sitemap, {'sitemaps': SITEMAPS}, name='sitemap'),
     path('robots.txt', robots, name='robots'),
+    path('sales/', include('sales.urls')),
+    path('stock/', include('inventory.urls')),
     path('', include('content.urls')),
     path('admin/', admin.site.urls),
     path('products/',include('product.urls',namespace='products')),

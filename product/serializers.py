@@ -36,6 +36,7 @@ class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = '__all__'
+        read_only_fields = ['stock']
 
     def get_price_with_tax(self,product):
         return product.price*1.1
@@ -63,7 +64,8 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     reviews_count = serializers.SerializerMethodField()
     class Meta:
         model = Product
-        fields = '__all__'     
+        fields = '__all__'
+        read_only_fields = ['stock']     
 
 
     

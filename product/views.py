@@ -37,6 +37,15 @@ def to_price(value):
     return price if 0 <= price < 1e12 else None
 
 
+def search_products(products, query):
+    for word in query.split():
+        products = products.filter(
+            Q(name__icontains=word) | Q(name_ar__icontains=word)
+            | Q(brand__name__icontains=word) | Q(brand__name_ar__icontains=word)
+            | Q(category__name__icontains=word) | Q(category__name_ar__icontains=word))
+    return products
+
+
 def product_list(request, brand=None):
     params = request.GET
     products = active_products()
@@ -50,11 +59,7 @@ def product_list(request, brand=None):
         products = products.filter(brand=brand)
     elif params.get('brand'):
         products = products.filter(brand__slug=params['brand'])
-    for word in query.split():
-        products = products.filter(
-            Q(name__icontains=word) | Q(name_ar__icontains=word)
-            | Q(brand__name__icontains=word) | Q(brand__name_ar__icontains=word)
-            | Q(category__name__icontains=word) | Q(category__name_ar__icontains=word))
+    products = search_products(products, query)
     if category:
         products = products.filter(category=category)
     if min_price is not None:

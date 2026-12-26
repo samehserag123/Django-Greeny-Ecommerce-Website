@@ -5,10 +5,10 @@ import time
 import stripe
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Case, F, Value, When
+from django.db.models import F
 from django.utils.translation import get_language
 
-from product.models import Product
+from inventory import services as stock
 from settings.models import DeliveryFee
 
 from .models import Cart, CartDetail, Coupon, Order, OredrDetail
@@ -105,11 +105,6 @@ def place_order(user, details, payment_method='cod', coupon=None):
         raise OutOfStock
     if not lines:
         return None
-    for line in lines:
-        # The check and the change are one step, so two buyers can't both get the last piece.
-        counted = Product.objects.filter(pk=line.product_id, stock__isnull=False)
-        if counted.exists() and not counted.filter(stock__gte=line.quantity).update(stock=F('stock') - line.quantity):
-            raise OutOfStock
     # Taking the coupon this way means two buyers can't both use the last one.
     if coupon and not Coupon.objects.filter(pk=coupon.pk, quantity__gt=0).update(quantity=F('quantity') - 1):
         coupon = None
@@ -122,6 +117,12 @@ def place_order(user, details, payment_method='cod', coupon=None):
     OredrDetail.objects.bulk_create([
         OredrDetail(order=order, product=line.product, quantity=line.quantity, price=line.price, total=line.total)
         for line in lines])
+    # Always in the same order, so two orders can't each hold what the other waits for.
+    for line in sorted(lines, key=lambda line: line.product_id):
+        try:
+            stock.move(line.product, stock.online_branch(), -line.quantity, 'order', order=order)
+        except stock.NotEnough:
+            raise OutOfStock
     # A card order keeps the cart open until the payment succeeds.
     if payment_method != 'card':
         close_cart(order)
@@ -132,8 +133,10 @@ def place_order(user, details, payment_method='cod', coupon=None):
 def release_stock(order):
     """Put a cancelled order's products back on sale. Safe to call twice."""
     if Order.objects.filter(pk=order.pk, stock_taken=True).update(stock_taken=False):
-        for line in order.order_detail.all():
-            Product.objects.filter(pk=line.product_id, stock__isnull=False).update(stock=F('stock') + line.quantity)
+        if not stock.undo('order_undone', order=order):
+            # Made before stock had a history.
+            for line in order.order_detail.filter(product__isnull=False).select_related('product'):
+                stock.move(line.product, stock.online_branch(), line.quantity, 'order_undone', order=order)
     order.stock_taken = False
 
 
@@ -141,9 +144,8 @@ def release_stock(order):
 def retake_stock(order):
     """For an order that comes back after it was cancelled. It is already promised, so stock stops at 0."""
     if Order.objects.filter(pk=order.pk, stock_taken=False).update(stock_taken=True):
-        for line in order.order_detail.all():
-            Product.objects.filter(pk=line.product_id, stock__isnull=False).update(stock=Case(
-                When(stock__gte=line.quantity, then=F('stock') - line.quantity), default=Value(0)))
+        for line in order.order_detail.filter(product__isnull=False).select_related('product').order_by('product'):
+            stock.move(line.product, stock.online_branch(), -line.quantity, 'order', at_most=True, order=order)
     order.stock_taken = True
 
 

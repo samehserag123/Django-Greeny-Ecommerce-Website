@@ -10,6 +10,7 @@ from django.contrib.auth.models import User
 from django.core import mail
 from django.test import TestCase, override_settings
 
+from inventory import services as stock
 from product.tests import make_product
 from settings.models import DeliveryFee
 
@@ -91,9 +92,8 @@ class StockTests(ShoppingTestCase):
         super().setUp()
         self.set_stock(3)
 
-    def set_stock(self, stock):
-        self.product.stock = stock
-        self.product.save()
+    def set_stock(self, number):
+        stock.count(self.product, stock.online_branch(), number)
 
     def stock(self):
         self.product.refresh_from_db()
@@ -154,9 +154,9 @@ class StockTests(ShoppingTestCase):
         form = {'code': order.code, 'user': self.user.pk, 'cart': order.cart_id, 'payment_method': 'cod',
                 'discount': 0, 'delivery_fee': 40, 'order_time_0': '2026-01-01', 'order_time_1': '10:00',
                 'order_detail-TOTAL_FORMS': 0, 'order_detail-INITIAL_FORMS': 0}
-        for status, stock in [('Cancelled', 3), ('Processed', 1), ('Processed', 1)]:
+        for status, left in [('Cancelled', 3), ('Processed', 1), ('Processed', 1)]:
             response = self.client.post(f'/admin/orders/order/{order.pk}/change/', {**form, 'status': status})
-            self.assertEqual((response.status_code, self.stock()), (302, stock))
+            self.assertEqual((response.status_code, self.stock()), (302, left))
         self.assertEqual(len(mail.outbox), 3)  # placed, cancelled, processed; saving again sends nothing
         self.assertIn('استلمنا طلبك', mail.outbox[0].subject)
 
@@ -234,15 +234,14 @@ class CardPaymentTests(ShoppingTestCase):
             self.assertEqual((response.status_code, order.is_paid), (status, paid))
 
     def test_expired_payment_page_frees_the_stock_and_a_late_payment_takes_it_again(self):
-        self.product.stock = 1
-        self.product.save()
+        stock.count(self.product, stock.online_branch(), 1)
         order, _ = self.start()
         session = {'payment_status': 'unpaid', 'metadata': {'order_id': str(order.pk)}}
-        stock = []
+        seen = []
         for _ in range(2):
             services.cancel_expired(session)
             self.product.refresh_from_db()
-            stock.append(self.product.stock)
+            seen.append(self.product.stock)
         self.come_back(order, 'paid')
         self.product.refresh_from_db()
-        self.assertEqual((stock, self.product.stock, order.status), ([1, 1], 0, 'Recieved'))
+        self.assertEqual((seen, self.product.stock, order.status), ([1, 1], 0, 'Recieved'))

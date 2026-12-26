@@ -58,6 +58,8 @@ INSTALLED_APPS = [
     'orders',
     'settings',
     'content',
+    'inventory',
+    'sales',
     'taggit',
     'dj_rest_auth',
 ]
@@ -156,7 +158,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en'
 
-TIME_ZONE = 'UTC'
+# Decides which day a sale belongs to and the time printed on invoices.
+TIME_ZONE = os.environ.get('TIME_ZONE', 'Africa/Cairo')
 
 USE_I18N = True
 
@@ -242,5 +245,5 @@ if not DEBUG:
 # Card payment is offered at checkout only when STRIPE_SECRET_KEY is set.
 STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
 STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
-CURRENCY_CODE = 'usd'
-CURRENCY_SYMBOL = '$'
+CURRENCY_CODE = os.environ.get('CURRENCY_CODE', 'usd').lower()
+CURRENCY_SYMBOL = os.environ.get('CURRENCY_SYMBOL', '$')

@@ -19,7 +19,8 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ['name', 'name_ar', 'category', 'brand', 'price', 'old_price', 'stock', 'flag', 'is_active']
     list_editable = ['price', 'old_price', 'flag', 'is_active']
     list_filter = ['is_active', 'category', 'flag']
-    search_fields = ['name', 'name_ar', 'sku']
+    search_fields = ['name', 'name_ar', 'sku', 'barcode']
+    readonly_fields = ['stock']
     list_select_related = ['category', 'brand']
     autocomplete_fields = ['brand']
 

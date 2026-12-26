@@ -64,6 +64,7 @@ class Product(models.Model):
     price = models.FloatField(_('price'), validators=[MinValueValidator(0)])
     old_price = models.FloatField(_('price before discount'), null=True, blank=True)
     sku = models.IntegerField(_('sku'))
+    barcode = models.CharField(_('barcode'), max_length=40, null=True, blank=True, unique=True)
     subtitle = models.CharField(_('subtitle'), max_length=300)
     subtitle_ar = models.CharField(_('subtitle (Arabic)'), max_length=300, blank=True)
     description = models.TextField(_('description'), max_length=20000)
@@ -73,8 +74,8 @@ class Product(models.Model):
                                  null=True, blank=True, verbose_name=_('category'))
     brand = models.ForeignKey('Brand', related_name='product_brand', on_delete=models.SET_NULL,
                               null=True, blank=True, verbose_name=_('brand'))
-    stock = models.PositiveIntegerField(_('stock'), null=True, blank=True,
-                                        help_text=_('Leave empty if you do not count this product.'))
+    # What the website can sell; None if this product is not counted. Written by inventory.services only.
+    stock = models.PositiveIntegerField(_('stock'), null=True, blank=True, editable=False)
     is_active = models.BooleanField(_('shown in the store'), default=True, db_index=True)
     tags = TaggableManager(blank=True)
     slug = models.SlugField(null=True, blank=True)
@@ -90,6 +91,10 @@ class Product(models.Model):
         # Keep an existing slug: changing it would break links to the product.
         if not self.slug:
             self.slug = unique_slug(self, self.name, f'product-{self.sku}')
+        self.barcode = self.barcode or None
+        if not self._state.adding and kwargs.get('update_fields') is None and not kwargs.get('force_insert'):
+            # Someone may have bought this product while it was open for editing: don't put the old stock back.
+            kwargs['update_fields'] = [f.name for f in self._meta.concrete_fields if not f.primary_key and f.name != 'stock']
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):
