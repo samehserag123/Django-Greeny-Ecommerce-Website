@@ -1,0 +1,1 @@
+{% load static %}<a class="brand-logo" href="{% url 'home' %}"><img src="{% if company.logo %}{{ company.logo.url }}{% else %}{% static 'store/favicon.svg' %}{% endif %}" alt=""><span>{{ company.display_name|default:"Greeny" }}</span></a>

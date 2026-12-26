@@ -17,13 +17,17 @@ from django.contrib import admin
 from django.urls import path , include
 from django.conf.urls.static import static
 from django.conf import settings
-from settings.views import home
+from settings.views import home, info_page, set_theme
 
 urlpatterns = [
     path('dj-rest-auth/', include('dj_rest_auth.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('', home, name='home'),
+    path('theme/', set_theme, name='set_theme'),
+    path('about/', info_page, {'template': 'about'}, name='about'),
+    path('contact/', info_page, {'template': 'contact'}, name='contact'),
+    path('faq/', info_page, {'template': 'faq'}, name='faq'),
     path('admin/', admin.site.urls),
     path('products/',include('product.urls',namespace='products')),
     path('orders/',include('orders.urls',namespace='orders')),

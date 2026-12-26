@@ -1,0 +1,65 @@
+{% extends 'base.html' %}{% load i18n static store %}{% get_current_language_bidi as RTL %}
+{% block css %}{% get_current_language_bidi as RTL %}<link rel="stylesheet" href="{% static 'en/vendor/slickslider/slick.min.css' %}">
+{% if RTL %}<link rel="stylesheet" href="{% static 'ar/css/index.css' %}">{% else %}<link rel="stylesheet" href="{% static 'en/css/index.css' %}">{% endif %}{% endblock %}
+{% block body %}
+{% url 'products:product_list' as shop %}
+<section class="home-index-slider slider-arrow slider-dots" data-slider>
+    <div class="banner-part banner-1"><div class="container"><div class="row align-items-center">
+        <div class="col-md-6"><div class="banner-content">
+            <h1>{% trans "Your next device, delivered to your door" %}</h1>
+            <p>{% trans "Phones, laptops and smart watches. Order in minutes and pay when it arrives." %}</p>
+            <div class="banner-btn">
+                <a class="btn btn-inline" href="{{ shop }}"><i class="fas fa-shopping-basket"></i><span>{% trans "Shop now" %}</span></a>
+                <a class="btn btn-outline" href="{{ shop }}?sale=1"><i class="fas fa-gift"></i><span>{% trans "See the offers" %}</span></a>
+            </div>
+        </div></div>
+        <div class="col-md-6"><div class="banner-img"><img src="{% get_media_prefix %}catalog/iphone-14-pro-gold.webp" alt="{% trans 'Gold phone, front and back' %}"></div></div>
+    </div></div></div>
+    <div class="banner-part banner-2"><div class="container"><div class="row align-items-center">
+        <div class="col-md-6"><div class="banner-img"><img src="{% get_media_prefix %}catalog/apple-watch-ultra.webp" alt="{% trans 'Apple Watch Ultra with an orange band' %}"></div></div>
+        <div class="col-md-6"><div class="banner-content">
+            <h2 class="h1">{% trans "Made for the trail" %}</h2>
+            <p>{% trans "Apple Watch Ultra: a titanium case and a band that stays put." %}</p>
+            <div class="banner-btn"><a class="btn btn-inline" href="{{ shop }}?q=ultra"><i class="fas fa-shopping-basket"></i><span>{% trans "See the watch" %}</span></a></div>
+        </div></div>
+    </div></div></div>
+</section>
+
+<section class="section suggest-part"><div class="container"><div class="row">
+    {% for item in categories %}<div class="col-sm-4"><a class="suggest-card" href="{{ item.get_absolute_url }}">{% if item.image %}<img src="{{ item.image.url }}" alt="">{% endif %}<h2>{{ item.display_name }}<span>{% blocktrans with n=item.items %}Products: {{ n }}{% endblocktrans %}</span></h2></a></div>{% endfor %}
+</div></div></section>
+
+{% if sale %}
+<section class="section recent-part"><div class="container">
+    <div class="section-heading"><h2>{% trans "Offers" %}</h2></div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4">{% for product in sale %}<div class="col">{% include 'include/product_card.html' %}</div>{% endfor %}</div>
+    <div class="section-btn-25"><a href="{{ shop }}?sale=1" class="btn btn-outline"><i class="fas fa-eye"></i><span>{% trans "See all" %}</span></a></div>
+</div></section>
+{% endif %}
+{% if feature %}
+<section class="section feature-part"><div class="container">
+    <div class="section-heading"><h2>{% trans "Featured products" %}</h2></div>
+    <div class="row row-cols-1 row-cols-lg-2">{% for product in feature %}<div class="col">{% include 'include/feature_card.html' %}</div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% if new %}
+<section class="section newitem-part"><div class="container">
+    <div class="section-heading"><h2>{% trans "New arrivals" %}</h2></div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4">{% for product in new %}<div class="col">{% include 'include/product_card.html' %}</div>{% endfor %}</div>
+    <div class="section-btn-25"><a href="{{ shop }}" class="btn btn-outline"><i class="fas fa-eye"></i><span>{% trans "See all" %}</span></a></div>
+</div></section>
+{% endif %}
+{% if brands %}
+<section class="section brand-part"><div class="container">
+    <div class="section-heading"><h2>{% trans "Brands" %}</h2></div>
+    {% include 'include/brands.html' with items=brands %}
+</div></section>
+{% endif %}
+{% if reviews %}
+<section class="section"><div class="container">
+    <div class="section-heading"><h2>{% trans "What customers say" %}</h2></div>
+    <div class="row justify-content-center">{% for review in reviews %}<div class="col-md-4"><figure class="panel classic-review">{% stars review.rate %}<blockquote dir="auto">{{ review.review }}</blockquote><figcaption>{{ review.user|default_if_none:"" }} <a href="{{ review.product.get_absolute_url }}">{{ review.product.display_name }}</a></figcaption></figure></div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'en/vendor/bootstrap/jquery-1.12.4.min.js' %}" defer></script><script src="{% static 'en/vendor/slickslider/slick.min.js' %}" defer></script>{% endblock %}

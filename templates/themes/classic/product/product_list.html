@@ -1,0 +1,57 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{% if brand %}{{ brand.display_name }}{% elif category %}{{ category.display_name }}{% else %}{% trans "All products" %}{% endif %} | {% endblock %}
+{% block body %}
+{% trans "All products" as all_title %}{% trans "Offers" as sale_title %}{% blocktrans asvar query_title %}Results for “{{ query }}”{% endblocktrans %}
+{% if brand %}{% include 'includes/banner.html' with title=brand.display_name %}
+{% elif query %}{% include 'includes/banner.html' with title=query_title %}
+{% elif on_sale %}{% include 'includes/banner.html' with title=sale_title %}
+{% elif category %}{% include 'includes/banner.html' with title=category.display_name %}
+{% else %}{% include 'includes/banner.html' with title=all_title %}{% endif %}
+<section class="inner-section shop-part"><div class="container"><div class="row">
+    <div class="col-lg-3">
+        <details class="classic-filters" open><summary>{% trans "Filter and sort" %}</summary>
+        <form class="filters" method="get" data-filters>
+            {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+            <div class="shop-widget">
+                <h2 class="shop-widget-title">{% trans "Sort by" %}</h2>
+                <div class="field"><select name="sort" aria-label="{% trans 'Sort by' %}">
+                    <option value="newest">{% trans "Newest" %}</option>
+                    <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>{% trans "Price: low to high" %}</option>
+                    <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>{% trans "Price: high to low" %}</option>
+                </select></div>
+            </div>
+            <div class="shop-widget">
+                <h2 class="shop-widget-title">{% trans "Price" %}</h2>
+                <div class="shop-widget-group field">
+                    <input type="number" min="0" step="any" name="min_value" value="{{ min_value }}" placeholder="{% trans 'From' %}" aria-label="{% trans 'Lowest price' %}">
+                    <input type="number" min="0" step="any" name="max_value" value="{{ max_value }}" placeholder="{% trans 'To' %}" aria-label="{% trans 'Highest price' %}">
+                </div>
+                <label class="check"><input type="checkbox" name="sale" value="1" {% if on_sale %}checked{% endif %}> {% trans "Offers only" %}</label>
+            </div>
+            <div class="shop-widget">
+                <h2 class="shop-widget-title">{% trans "Category" %}</h2>
+                <label class="check"><input type="radio" name="category" value="" {% if not category %}checked{% endif %}> {% trans "All" %}</label>
+                {% for item in nav_categories %}<label class="check"><input type="radio" name="category" value="{{ item.slug }}" {% if item == category %}checked{% endif %}> {{ item.display_name }}</label>{% endfor %}
+            </div>
+            {% if not brand %}
+            <div class="shop-widget">
+                <h2 class="shop-widget-title">{% trans "Brand" %}</h2>
+                <label class="check"><input type="radio" name="brand" value="" {% if not selected_brand %}checked{% endif %}> {% trans "All" %}</label>
+                {% for item in brands %}<label class="check"><input type="radio" name="brand" value="{{ item.slug }}" {% if item.slug == selected_brand %}checked{% endif %}> {{ item.display_name }}</label>{% endfor %}
+            </div>
+            {% endif %}
+            <button class="btn btn-inline wide" type="submit">{% trans "Apply" %}</button>
+            {% if querystring %}<a class="classic-reset" href="{{ request.path }}">{% trans "Clear all" %}</a>{% endif %}
+        </form></details>
+    </div>
+    <div class="col-lg-9">
+        <p class="classic-count">{% blocktrans with n=page_obj.paginator.count %}Products: {{ n }}{% endblocktrans %}</p>
+        {% if page_obj.object_list %}
+        <div class="row row-cols-2 row-cols-md-3">{% for product in page_obj %}<div class="col">{% include 'include/product_card.html' %}</div>{% endfor %}</div>
+        {% include 'includes/pages.html' %}
+        {% else %}
+        <div class="empty"><h2>{% trans "No products found" %}</h2><p>{% trans "Try another word or remove a filter." %}</p><a class="btn btn-inline" href="{% url 'products:product_list' %}">{% trans "All products" %}</a></div>
+        {% endif %}
+    </div>
+</div></div></section>
+{% endblock %}

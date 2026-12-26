@@ -6,6 +6,6 @@
     <h1>{% trans "Your order is placed" %}</h1>
     <p>{% trans "Order number" %}: <strong><bdi>{{ order.code }}</bdi></strong></p>
     <p>{% trans "Total" %}: <strong>{{ order.total|money }}</strong> ({% if order.is_paid %}{% trans "paid" %}{% else %}{{ order.get_payment_method_display }}{% endif %})</p>
-    <div class="row center"><a class="btn" href="{% url 'orders:order_list' %}">{% trans "Follow my order" %}</a><a class="btn outline" href="{% url 'products:product_list' %}">{% trans "Keep shopping" %}</a></div>
+    <div class="actions center"><a class="btn" href="{% url 'orders:order_list' %}">{% trans "Follow my order" %}</a><a class="btn outline" href="{% url 'products:product_list' %}">{% trans "Keep shopping" %}</a></div>
 </div>
 {% endblock %}

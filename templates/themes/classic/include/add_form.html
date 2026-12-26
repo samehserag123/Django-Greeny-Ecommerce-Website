@@ -1,0 +1,6 @@
+{% load i18n %}<form action="{% url 'orders:add_to_cart' %}" method="post" data-add>
+    {% csrf_token %}
+    <input type="hidden" name="productid" value="{{ product.id|stringformat:'d' }}">
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="product-add" type="submit" aria-label="{% blocktrans with name=product.display_name %}Add {{ name }} to cart{% endblocktrans %}"><i class="fas fa-shopping-basket"></i><span>{% trans "Add to cart" %}</span></button>
+</form>

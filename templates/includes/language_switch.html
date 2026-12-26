@@ -1,0 +1,5 @@
+{% load i18n store %}{% get_current_language_bidi as RTL %}<form action="{% url 'set_language' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="lang" name="language" {% if RTL %}value="en" lang="en"{% else %}value="ar" lang="ar"{% endif %}>{% icon 'globe' %}<span>{% if RTL %}English{% else %}العربية{% endif %}</span></button>
+</form>

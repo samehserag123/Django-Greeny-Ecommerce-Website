@@ -12,7 +12,7 @@
     toasts.querySelectorAll('.toast').forEach(fade);
 
     const menu = document.querySelector('.menu-btn');
-    menu.addEventListener('click', () => {
+    menu?.addEventListener('click', () => {
         menu.setAttribute('aria-expanded', document.getElementById('nav').classList.toggle('open'));
     });
 
@@ -76,14 +76,14 @@
         }));
     });
 
-    const filters = document.querySelector('.filters');
-    if (filters) {
-        if (matchMedia('(max-width: 1020px)').matches) filters.open = false;
+    document.querySelectorAll('[data-filters]').forEach(form => {
+        const box = form.closest('details');
+        if (box && matchMedia('(max-width: 1020px)').matches) box.open = false;
         // Leave empty fields out of the address.
-        filters.querySelector('form').addEventListener('formdata', event => {
+        form.addEventListener('formdata', event => {
             [...event.formData].forEach(([name, value]) => { if (!value) event.formData.delete(name); });
         });
-    }
+    });
 
     document.querySelectorAll('[data-once]').forEach(form => form.addEventListener('submit', () => {
         form.querySelector('.btn[type=submit]').disabled = true;

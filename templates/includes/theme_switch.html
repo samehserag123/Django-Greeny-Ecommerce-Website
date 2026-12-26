@@ -1,0 +1,7 @@
+{% load i18n store %}{% if other_theme %}
+<form class="theme-switch {{ extra }}" action="{% url 'set_theme' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button name="theme" value="{{ other_theme.0 }}" title="{% trans 'Change the store look' %}">{% icon 'palette' %}<span>{% blocktrans with name=other_theme.1 %}{{ name }} look{% endblocktrans %}</span></button>
+</form>
+{% endif %}

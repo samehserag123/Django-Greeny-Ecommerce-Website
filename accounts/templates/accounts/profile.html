@@ -7,7 +7,7 @@
         <h2>{% trans "Personal details" %}</h2>
         <form method="post">{% csrf_token %}<input type="hidden" name="form" value="name">
             <div class="fields">{% for field in forms.name %}{% include 'includes/field.html' %}{% endfor %}</div>
-            <div class="row"><button class="btn">{% trans "Save" %}</button><a class="link" href="{% url 'password_change' %}">{% trans "Change password" %}</a></div>
+            <div class="actions"><button class="btn">{% trans "Save" %}</button><a class="link" href="{% url 'password_change' %}">{% trans "Change password" %}</a></div>
         </form>
     </section>
     <section class="panel">

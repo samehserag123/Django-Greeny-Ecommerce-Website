@@ -19,6 +19,18 @@ python manage.py runserver
 In the admin, every product, category and brand has an Arabic field next to the English one.
 A field left empty in Arabic falls back to the English text.
 
+## الثيمات / Themes
+
+The store has two looks that share the same products, cart and orders:
+
+- **modern**: the new design (`templates/base.html`, `static/store/`)
+- **classic**: the original Greeny template, translated (`templates/themes/classic/`, `static/classic/`, `static/en`, `static/ar`)
+
+Visitors switch with the button at the top of the page. In `/admin/`, open "store details" to pick the default look or to hide the button.
+
+To add a theme: add it to `THEMES` in `settings/themes.py`, then put the templates that differ in `templates/themes/<name>/`.
+Anything missing there falls back to the normal template.
+
 ## Settings (environment variables)
 
 | Variable | Use |

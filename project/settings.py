@@ -84,6 +84,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'settings.themes.ThemeMiddleware',
 ]
 if DEBUG_TOOLBAR:
     MIDDLEWARE.insert(4, 'debug_toolbar.middleware.DebugToolbarMiddleware')
@@ -94,8 +95,13 @@ TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
         'DIRS': [BASE_DIR / 'templates'],
-        'APP_DIRS': True,
         'OPTIONS': {
+            # The theme's folder is searched first, then the normal templates.
+            'loaders': [('settings.template_loaders.CachedLoader', [
+                'settings.template_loaders.ThemeLoader',
+                'django.template.loaders.filesystem.Loader',
+                'django.template.loaders.app_directories.Loader',
+            ])],
             'context_processors': [
                 'django.template.context_processors.debug',
                 'django.template.context_processors.request',
@@ -162,9 +168,7 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR,"staticfiles")
-# Only the store's own files. static/en and static/ar are the previous theme: no page uses
-# them, and their CSS points at missing files, which makes collectstatic fail.
-STATICFILES_DIRS = [('store', BASE_DIR / 'static' / 'store')]
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / "media"

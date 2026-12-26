@@ -58,16 +58,7 @@
         <div class="panel">
             <h2>{% trans "Add your review" %}</h2>
             {% if user.is_authenticated %}
-            <form action="{% url 'products:add_review' product.slug %}" method="post">
-                {% csrf_token %}
-                <div class="field"><label for="rate">{% trans "Rating" %}</label>
-                    <select id="rate" name="rate" required>
-                        <option value="">{% trans "Choose" %}</option>
-                        <option value="5">5 - {% trans "Excellent" %}</option><option value="4">4 - {% trans "Very good" %}</option><option value="3">3 - {% trans "Good" %}</option><option value="2">2 - {% trans "Fair" %}</option><option value="1">1 - {% trans "Poor" %}</option>
-                    </select></div>
-                <div class="field"><label for="review">{% trans "Your review" %}</label><textarea id="review" name="review" rows="4" maxlength="400" required dir="auto"></textarea></div>
-                <button class="btn" type="submit">{% trans "Send review" %}</button>
-            </form>
+            {% include 'include/review_form.html' %}
             {% else %}
             <p>{% trans "Sign in to write a review." %}</p>
             <a class="btn outline" href="{% url 'login' %}?next={{ request.path }}">{% trans "Sign in" %}</a>

@@ -9,6 +9,7 @@
     <link rel="icon" href="{% static 'store/favicon.svg' %}" type="image/svg+xml">
     <link rel="preload" href="{% static 'store/fonts/cairo-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% if RTL %}<link rel="preload" href="{% static 'store/fonts/cairo-arabic-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
+    <link rel="stylesheet" href="{% static 'store/css/components.css' %}">
     <link rel="stylesheet" href="{% static 'store/css/store.css' %}">
 </head>
 <body data-error="{% trans 'Something went wrong. Please try again.' %}">
@@ -17,24 +18,14 @@
 <header class="header">
     <div class="wrap header-row">
         <button class="icon-btn menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="{% trans 'Menu' %}">{% icon 'menu' %}</button>
-        <a class="logo" href="{% url 'home' %}">
-            {% if company.logo %}<img src="{{ company.logo.url }}" alt="">{% else %}<img src="{% static 'store/favicon.svg' %}" alt="">{% endif %}
-            <span>{{ company.display_name|default:"Greeny" }}</span>
-        </a>
+        {% include 'includes/logo.html' %}
         <form class="search" action="{% url 'products:product_list' %}" role="search">
             <input type="search" name="q" value="{{ query }}" placeholder="{% trans 'Search for a product or brand' %}" aria-label="{% trans 'Search' %}">
             <button type="submit" aria-label="{% trans 'Search' %}">{% icon 'search' %}</button>
         </form>
         <div class="header-actions">
-            <form action="{% url 'set_language' %}" method="post">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                {% if RTL %}
-                <button class="lang" name="language" value="en" lang="en">{% icon 'globe' %}<span>English</span></button>
-                {% else %}
-                <button class="lang" name="language" value="ar" lang="ar">{% icon 'globe' %}<span>العربية</span></button>
-                {% endif %}
-            </form>
+            {% include 'includes/theme_switch.html' with extra='wide-only' %}
+            {% include 'includes/language_switch.html' %}
             {% if user.is_authenticated %}
             <details class="account">
                 <summary class="icon-btn" aria-label="{% trans 'My account' %}">{% icon 'user' %}</summary>
@@ -60,6 +51,7 @@
             {% for item in nav_categories %}<a href="{{ item.get_absolute_url }}">{{ item.display_name }}</a>{% endfor %}
             <a href="{% url 'products:brand_list' %}">{% trans "Brands" %}</a>
             <a class="nav-sale" href="{% url 'products:product_list' %}?sale=1">{% trans "Offers" %}</a>
+            {% include 'includes/theme_switch.html' with extra='mobile-only' %}
         </div>
     </nav>
 </header>
@@ -86,6 +78,12 @@
             <a href="{% url 'orders:order_list' %}">{% trans "My orders" %}</a>
             <a href="{% url 'orders:cart' %}">{% trans "Cart" %}</a>
             <a href="{% url 'accounts:profile' %}">{% trans "Addresses and phones" %}</a>
+        </div>
+        <div>
+            <h3>{% trans "Information" %}</h3>
+            <a href="{% url 'about' %}">{% trans "About us" %}</a>
+            <a href="{% url 'contact' %}">{% trans "Contact us" %}</a>
+            <a href="{% url 'faq' %}">{% trans "Common questions" %}</a>
         </div>
         {% if company.call_us or company.email_us or company.address %}
         <div>

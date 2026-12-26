@@ -60,7 +60,7 @@ body {
 }
 
 .about-testimonial {
-  background: url(../../images/testimonial-shape.png);
+  background: url(../images/testimonial-shape.png);
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;

@@ -3,6 +3,8 @@ from django.utils.translation import gettext_lazy as _
 
 from utils.i18n import localized
 
+from .themes import DEFAULT_THEME, THEMES
+
 
 class Company(models.Model):
     """Store details shown on every page. The most recently added row is used."""
@@ -20,6 +22,8 @@ class Company(models.Model):
     address = models.CharField(_('address'), max_length=200, blank=True)
     address_ar = models.CharField(_('address (Arabic)'), max_length=200, blank=True)
     phones = models.TextField(max_length=50, blank=True)
+    theme = models.CharField(_('store look'), max_length=20, choices=THEMES, default=DEFAULT_THEME)
+    allow_theme_switch = models.BooleanField(_('visitors can change the look'), default=True)
 
     class Meta:
         verbose_name = _('store details')

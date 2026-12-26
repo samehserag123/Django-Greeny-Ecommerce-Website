@@ -5,7 +5,7 @@
         <div class="hero-text">
             <h1>{% trans "Your next device, delivered to your door" %}</h1>
             <p>{% trans "Phones, laptops and smart watches. Order in minutes and pay when it arrives." %}</p>
-            <div class="row">
+            <div class="actions">
                 <a class="btn light" href="{% url 'products:product_list' %}">{% trans "Shop now" %}</a>
                 <a class="btn ghost" href="{% url 'products:product_list' %}?sale=1">{% trans "See the offers" %}</a>
             </div>
@@ -34,7 +34,7 @@
 </section>
 {% endif %}
 
-{% trans "Offers" as sale_title %}{% trans "New arrivals" as new_title %}{% trans "Featured" as feature_title %}
+{% trans "Offers" as sale_title %}{% trans "New arrivals" as new_title %}{% trans "Featured products" as feature_title %}
 {% url 'products:product_list' as shop %}
 {% include 'settings/_shelf.html' with title=sale_title products=sale more=shop|add:"?sale=1" %}
 

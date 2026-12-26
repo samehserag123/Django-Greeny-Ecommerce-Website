@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{% trans "About us" %} | {% endblock %}
+{% block body %}
+<div class="wrap page narrow">
+    <div class="page-head"><h1>{% trans "About us" %}</h1></div>
+    <section class="panel">
+        <h2>{{ company.display_name }}</h2>
+        <p>{{ company.display_about|linebreaksbr }}</p>
+        <p><a class="btn" href="{% url 'products:product_list' %}">{% trans "Browse products" %}</a></p>
+    </section>
+</div>
+{% endblock %}

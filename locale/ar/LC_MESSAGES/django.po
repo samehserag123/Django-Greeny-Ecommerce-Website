@@ -362,7 +362,7 @@ msgid "New"
 msgstr "جديد"
 
 msgid "Featured"
-msgstr "منتجات مميزة"
+msgstr "مميز"
 
 msgid "Sale"
 msgstr "تخفيض"
@@ -431,47 +431,6 @@ msgstr "المراجعة"
 msgid "Add %(name)s to cart"
 msgstr "أضف %(name)s إلى السلة"
 
-#, python-format
-msgid "Products: %(n)s"
-msgstr "عدد المنتجات: %(n)s"
-
-msgid "You are here"
-msgstr "أنت هنا"
-
-msgid "Home"
-msgstr "الرئيسية"
-
-msgid "Photo"
-msgstr "صورة"
-
-msgid "No reviews yet"
-msgstr "لا توجد تقييمات بعد"
-
-#| msgid "You are here"
-msgid "You save"
-msgstr "وفّر"
-
-msgid "Add to cart"
-msgstr "أضف إلى السلة"
-
-msgid "Pay cash on delivery"
-msgstr "ادفع نقدًا عند الاستلام"
-
-msgid "Delivery to your address"
-msgstr "توصيل إلى عنوانك"
-
-msgid "Product code"
-msgstr "كود المنتج"
-
-msgid "About this product"
-msgstr "عن المنتج"
-
-msgid "Be the first to review this product."
-msgstr "كن أول من يقيّم هذا المنتج."
-
-msgid "Add your review"
-msgstr "أضف تقييمك"
-
 msgid "Rating"
 msgstr "التقييم"
 
@@ -498,6 +457,46 @@ msgstr "رأيك"
 
 msgid "Send review"
 msgstr "إرسال التقييم"
+
+#, python-format
+msgid "Products: %(n)s"
+msgstr "عدد المنتجات: %(n)s"
+
+msgid "You are here"
+msgstr "أنت هنا"
+
+msgid "Home"
+msgstr "الرئيسية"
+
+msgid "Photo"
+msgstr "صورة"
+
+msgid "No reviews yet"
+msgstr "لا توجد تقييمات بعد"
+
+msgid "You save"
+msgstr "وفّر"
+
+msgid "Add to cart"
+msgstr "أضف إلى السلة"
+
+msgid "Pay cash on delivery"
+msgstr "ادفع نقدًا عند الاستلام"
+
+msgid "Delivery to your address"
+msgstr "توصيل إلى عنوانك"
+
+msgid "Product code"
+msgstr "كود المنتج"
+
+msgid "About this product"
+msgstr "عن المنتج"
+
+msgid "Be the first to review this product."
+msgstr "كن أول من يقيّم هذا المنتج."
+
+msgid "Add your review"
+msgstr "أضف تقييمك"
 
 msgid "Sign in to write a review."
 msgstr "سجّل الدخول لكتابة تقييم."
@@ -587,11 +586,73 @@ msgstr "نبذة بالعربية"
 msgid "address (Arabic)"
 msgstr "العنوان بالعربية"
 
+msgid "store look"
+msgstr "شكل المتجر"
+
+msgid "visitors can change the look"
+msgstr "الزوار يمكنهم تغيير الشكل"
+
 msgid "store details"
 msgstr "بيانات المتجر"
 
 msgid "See all"
 msgstr "عرض الكل"
+
+msgid "About us"
+msgstr "من نحن"
+
+msgid "Contact us"
+msgstr "تواصل معنا"
+
+msgid ""
+"If you are asking about an order, have its number ready. You can find it in "
+"My orders."
+msgstr "إذا كان سؤالك عن طلب، جهّز رقمه. ستجده في صفحة «طلباتي»."
+
+msgid "Common questions"
+msgstr "الأسئلة الشائعة"
+
+msgid "How do I pay?"
+msgstr "كيف أدفع؟"
+
+msgid ""
+"Pay in cash when the order arrives. If the store accepts cards, you will see"
+" that choice at checkout."
+msgstr ""
+"ادفع نقدًا عند وصول الطلب. إذا كان المتجر يقبل البطاقات، سيظهر لك هذا "
+"الاختيار عند إتمام الطلب."
+
+msgid "How do I follow my order?"
+msgstr "كيف أتابع طلبي؟"
+
+msgid ""
+"Open My orders. Each order shows the step it has reached: received, "
+"processed, shipped or delivered."
+msgstr ""
+"افتح صفحة «طلباتي». كل طلب يعرض المرحلة التي وصل إليها: استلمنا الطلب، أو "
+"قيد التجهيز، أو تم الشحن، أو تم التوصيل."
+
+msgid "Where do I enter a discount code?"
+msgstr "أين أكتب كود الخصم؟"
+
+msgid ""
+"On the cart page, before checkout. The discount shows in the summary right "
+"away."
+msgstr "في صفحة السلة قبل إتمام الطلب. يظهر الخصم في الملخص فورًا."
+
+msgid "Do I need an account to order?"
+msgstr "هل أحتاج حسابًا للطلب؟"
+
+msgid "Yes. The account keeps your cart, addresses and orders together."
+msgstr "نعم. الحساب يحفظ سلتك وعناوينك وطلباتك في مكان واحد."
+
+msgid "How do I change the language or the look of the store?"
+msgstr "كيف أغيّر اللغة أو شكل المتجر؟"
+
+msgid ""
+"Use the buttons at the top of the page. Your choice is remembered on this "
+"device."
+msgstr "استخدم الأزرار أعلى الصفحة. يُحفظ اختيارك على هذا الجهاز."
 
 msgid "Your next device, delivered to your door"
 msgstr "جهازك الجديد يصل إلى باب بيتك"
@@ -618,6 +679,9 @@ msgstr "تسوّق حسب القسم"
 msgid "New arrivals"
 msgstr "وصل حديثًا"
 
+msgid "Featured products"
+msgstr "منتجات مميزة"
+
 msgid "Made for the trail"
 msgstr "صُنعت للمغامرة"
 
@@ -632,6 +696,12 @@ msgstr "ساعة أبل ألترا بسوار برتقالي"
 
 msgid "What customers say"
 msgstr "آراء العملاء"
+
+msgid "Modern"
+msgstr "الحديث"
+
+msgid "Classic"
+msgstr "الكلاسيكي"
 
 msgid "Page not found"
 msgstr "الصفحة غير موجودة"
@@ -666,8 +736,8 @@ msgstr "المتجر"
 msgid "Addresses and phones"
 msgstr "العناوين وأرقام الهاتف"
 
-msgid "Contact us"
-msgstr "تواصل معنا"
+msgid "Information"
+msgstr "معلومات"
 
 msgid "Pages"
 msgstr "الصفحات"
@@ -695,3 +765,26 @@ msgstr "الخصم"
 
 msgid "Delivery"
 msgstr "التوصيل"
+
+msgid "Change the store look"
+msgstr "تغيير شكل المتجر"
+
+#, python-format
+msgid "%(name)s look"
+msgstr "الشكل %(name)s"
+
+#, python-format
+msgid "Welcome to %(name)s"
+msgstr "أهلًا بك في %(name)s"
+
+msgid "Call us"
+msgstr "اتصل بنا"
+
+msgid "Email us"
+msgstr "راسلنا"
+
+msgid "Close"
+msgstr "إغلاق"
+
+msgid "Gold phone, front and back"
+msgstr "موبايل ذهبي من الأمام والخلف"
