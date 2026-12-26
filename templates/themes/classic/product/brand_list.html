@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block title %}{% trans "Brands" %} | {% endblock %}
+{% block body %}
+{% trans "Brands" as page_title %}{% include 'includes/banner.html' with title=page_title %}
+<div class="container inner-section">{% include 'include/brands.html' with items=page_obj %}{% include 'includes/pages.html' %}</div>
+{% endblock %}

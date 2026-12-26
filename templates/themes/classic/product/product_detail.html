@@ -1,0 +1,58 @@
+{% extends 'base.html' %}{% load i18n static store %}
+{% block title %}{{ product.display_name }} | {% endblock %}
+{% block description %}{{ product.display_subtitle }}{% endblock %}
+{% block css %}{% get_current_language_bidi as RTL %}{% if RTL %}<link rel="stylesheet" href="{% static 'ar/css/product-details.css' %}">{% else %}<link rel="stylesheet" href="{% static 'en/css/product-details.css' %}">{% endif %}{% endblock %}
+{% block body %}
+{% if product.category %}{% include 'includes/banner.html' with title=product.display_name parent=product.category.display_name parent_url=product.category.get_absolute_url %}{% else %}{% include 'includes/banner.html' with title=product.display_name %}{% endif %}
+<section class="inner-section"><div class="container"><div class="row">
+    <div class="col-lg-6">
+        <div class="details-gallery" data-gallery>
+            <div class="details-label-group">{% include 'include/labels.html' with kind='details-label' %}</div>
+            <img class="gallery-main" src="{{ product.image.url }}" alt="{{ product.display_name }}">
+            {% if product.product_images.all %}<div class="thumbs">
+                <button type="button" aria-current="true" aria-label="{% trans 'Photo' %} 1"><img src="{{ product.image.url }}" alt=""></button>
+                {% for photo in product.product_images.all %}<button type="button" aria-label="{% trans 'Photo' %} {{ forloop.counter|add:1 }}"><img src="{{ photo.image.url }}" alt=""></button>{% endfor %}
+            </div>{% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="details-content">
+            <h2 class="details-name">{{ product.display_name }}</h2>
+            <div class="details-meta">
+                <p>{% trans "Product code" %}: <span>{{ product.sku|stringformat:'d' }}</span></p>
+                {% if product.brand %}<p>{% trans "Brand" %}: <a href="{{ product.brand.get_absolute_url }}">{{ product.brand.display_name }}</a></p>{% endif %}
+            </div>
+            {% include 'include/rating.html' with prefix='details' %}
+            <p class="details-price">{% if product.discount_percent %}<del>{{ product.old_price|money }}</del>{% endif %}<span>{{ product.price|money }}</span></p>
+            <p class="details-desc">{{ product.display_subtitle }}</p>
+            {% include 'include/stock.html' %}
+            {% if not product.sold_out %}<form class="details-add-group" action="{% url 'orders:add_to_cart' %}" method="post" data-add>
+                {% csrf_token %}
+                <input type="hidden" name="productid" value="{{ product.id|stringformat:'d' }}">
+                <input type="hidden" name="next" value="{{ product.get_absolute_url }}">
+                {% include 'includes/quantity.html' with value=1 max=product.max_quantity %}
+                <button class="product-add" type="submit"><i class="fas fa-shopping-basket"></i><span>{% trans "Add to cart" %}</span></button>
+            </form>{% endif %}
+            {% include 'include/card_tools.html' with labels=True %}
+            <p class="classic-facts"><i class="fas fa-check"></i> {% trans "Pay cash on delivery" %}</p>
+            <p class="classic-facts"><i class="fas fa-check"></i> {% trans "Delivery to your address" %}</p>
+        </div>
+    </div>
+</div></div></section>
+<section class="inner-section"><div class="container">
+    <div class="product-details-frame"><h2 class="frame-title">{% trans "About this product" %}</h2><div class="tab-descrip">{{ product.display_description|linebreaks }}</div></div>
+    {% if product.specs.all %}<div class="product-details-frame"><h2 class="frame-title">{% trans "Specifications" %}</h2>{% include 'include/specs.html' %}</div>{% endif %}
+    <div class="product-details-frame" id="reviews"><h2 class="frame-title">{% trans "Reviews" %}</h2>
+        {% for review in reviews %}<figure class="review">{% stars review.rate %}<blockquote dir="auto">{{ review.review }}</blockquote><figcaption>{{ review.user|default_if_none:"" }} <time datetime="{{ review.data|date:'c' }}">{{ review.data|date:"DATE_FORMAT" }}</time></figcaption></figure>{% empty %}<p>{% trans "Be the first to review this product." %}</p>{% endfor %}
+    </div>
+    <div class="product-details-frame"><h2 class="frame-title">{% trans "Add your review" %}</h2>
+        {% if user.is_authenticated %}{% include 'include/review_form.html' %}{% else %}<p>{% trans "Sign in to write a review." %}</p><a class="btn btn-outline" href="{% url 'login' %}?next={{ request.path }}">{% trans "Sign in" %}</a>{% endif %}
+    </div>
+</div></section>
+{% if related_products %}
+<section class="inner-section"><div class="container">
+    <div class="section-heading"><h2>{% trans "You may also like" %}</h2></div>
+    <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4">{% for product in related_products %}<div class="col">{% include 'include/product_card.html' %}</div>{% endfor %}</div>
+</div></section>
+{% endif %}
+{% endblock %}

@@ -1,168 +1,142 @@
-from django.http import JsonResponse
-from django.shortcuts import render ,redirect
-from django.views.generic import ListView,DetailView
-from .models import Product, Brand
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Count, F, Q
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+
+from settings.seo import product_data
+
 from .forms import ProductReviewForm
-from django.db.models import Q , F
-from django.db.models.aggregates import Avg, Sum, Count, Max 
-from django.views.decorators.cache import cache_page
-from django.utils.decorators import method_decorator
-from django.template.loader import render_to_string
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from .models import Brand, Category, Product
+
+PAGE_SIZE = 12
+
+SORTS = {
+    'newest': ['-id'],
+    'price_asc': ['price', '-id'],
+    'price_desc': ['-price', '-id'],
+}
 
 
-# Create your views here.
+def active_products():
+    """Everything a product card needs, without one query per card."""
+    return (Product.objects.filter(is_active=True)
+            .select_related('brand', 'category')
+            .prefetch_related('product_review'))
 
 
-@cache_page(60)
-def Product_list_debug(request):
-
-    '''
-    - prefetch_related ------> many-to-many
-    - select_related   ------> one-to-one     one-to-many
-
-    '''
-    #data = Product.objects.all().prefetch_related('brand')
-    #data = Product.objects.filter(Q(price__gt=50) & Q(name__contains='avid'))    or & and operations
-    #data = Product.objects.filter(sku =F('price'))   # compare two column
-
-    #data = Product.objects.aggregate(Avg('price'))
-
-    data = Product.objects.annotate(new_column=F('price')*1.5)  # add new column and do operations on it from another column
-
-
-    return render(request, 'product/product_test.html', {'data':data})
-
-
-
-
-
-def is_ajax(request):
-    return request.META.get('HTTP_X_REQUESTED_WITH')=='XMLHttpRequest'
-
-
-def product_list_with_ajax(request):
-    product = Product.objects.all()
-    all_count = Product.objects.all().count()
-    print(all_count)
-    if is_ajax(request=request):
-        print('in ajax')
-        min_price = request.GET['min_value']
-        max_price = request.GET['max_value']
-        queryset = Product.objects.filter(price__gt=min_price, price__lt=max_price)
-        all_count = queryset.count()
-
-    #----------------pagination------start------------------
-        page_num = request.GET.get('page', 1)
-
-        paginator = Paginator(queryset, 50) # 6 employees per page
-
-
-        try:
-            page_obj = paginator.page(page_num)
-        except PageNotAnInteger:
-            # if page is not an integer, deliver the first page
-            page_obj = paginator.page(1)
-        except EmptyPage:
-            # if the page is out of range, deliver the last page
-            page_obj = paginator.page(paginator.num_pages)
-
-
-
-#----------------pagination------end------------------
-
-        html = render_to_string('include/product_list_div.html',{'object_list':page_obj , request:request, 'all_count':all_count})
-        return JsonResponse({'result':html})
-    
-    page_num = request.GET.get('page', 1)
-
-    paginator = Paginator(product, 50) # 6 employees per page
-
-
+def to_price(value):
     try:
-        page_obj = paginator.page(page_num)
-    except PageNotAnInteger:
-        # if page is not an integer, deliver the first page
-        page_obj = paginator.page(1)
-    except EmptyPage:
-        # if the page is out of range, deliver the last page
-        page_obj = paginator.page(paginator.num_pages)
+        price = float(value)
+    except (TypeError, ValueError):
+        return None
+    return price if 0 <= price < 1e12 else None
 
 
+def product_list(request, brand=None):
+    params = request.GET
+    products = active_products()
+    query = params.get('q', '').strip()
+    category = Category.objects.filter(slug=params.get('category', '')).first()
+    min_price, max_price = to_price(params.get('min_value')), to_price(params.get('max_value'))
+    on_sale = params.get('sale') == '1'
+    sort = params.get('sort') if params.get('sort') in SORTS else 'newest'
 
-    # paginator = Paginator(product, 25)  # Show 25 contacts per page.
+    if brand:
+        products = products.filter(brand=brand)
+    elif params.get('brand'):
+        products = products.filter(brand__slug=params['brand'])
+    for word in query.split():
+        products = products.filter(
+            Q(name__icontains=word) | Q(name_ar__icontains=word)
+            | Q(brand__name__icontains=word) | Q(brand__name_ar__icontains=word)
+            | Q(category__name__icontains=word) | Q(category__name_ar__icontains=word))
+    if category:
+        products = products.filter(category=category)
+    if min_price is not None:
+        products = products.filter(price__gte=min_price)
+    if max_price is not None:
+        products = products.filter(price__lte=max_price)
+    if on_sale:
+        products = products.filter(old_price__gt=F('price'))
 
-    # page_number = request.GET.get("page")
-    # page_obj = paginator.get_page(page_number)
+    page = Paginator(products.order_by(*SORTS[sort]), PAGE_SIZE).get_page(params.get('page'))
+    kept = params.copy()
+    kept.pop('page', None)
 
-
-
-    return render(request,'product/product_list.html',{'object_list':page_obj ,'all_count':all_count})
-
-class ProductList(ListView):
-    model = Product
-    paginate_by = 20
-
-    extra_context = {'all_count': Product.objects.all().count()}
-    
-#------------------filtering by price  without ajax---------------
-    def get_queryset(self):
-        try:
-            min_price = self.request.GET['min_value']
-            max_price = self.request.GET['max_value']
-            queryset = Product.objects.filter(price__gt=min_price, price__lt=max_price)
-            return queryset
-                
-        except:    
-            return super().get_queryset()
-    
-
-
-
-class ProductDetail(DetailView):
-    model = Product   
-
-    def get_context_data(self, **kwargs):
-        product = self.get_object()
-        context = super().get_context_data(**kwargs)
-        context["related_products"] = Product.objects.filter(brand=product.brand)[:10]
-        return context
-     
-
-def add_review(request,slug):
-    product = Product.objects.get(slug = slug)
-    if request.method == "POST":
-        form = ProductReviewForm(request.POST)
-        if form.is_valid():
-            myform = form.save(commit=False)
-            myform.user = request.user
-            myform.product = product
-            myform.save()
-    return redirect(f'/products/{product.slug}')        
+    return render(request, 'product/product_list.html', {
+        'page_obj': page,
+        'brand': brand,
+        'canonical': category.get_absolute_url() if category and not brand else request.path,
+        'brands': Brand.objects.filter(is_active=True, product_brand__is_active=True).distinct().order_by('name'),
+        'category': category,
+        'query': query,
+        'sort': sort,
+        'on_sale': on_sale,
+        'min_value': params.get('min_value', '') if min_price is not None else '',
+        'max_value': params.get('max_value', '') if max_price is not None else '',
+        'selected_brand': params.get('brand', ''),
+        'querystring': kept.urlencode(),
+    })
 
 
-
-class BrandList(ListView):
-    model = Brand
-    paginate_by = 50
-    extra_context = {'add_count': Brand.objects.all().count()}
-
-
+def get_product(slug):
+    product = active_products().prefetch_related('product_images', 'specs').filter(slug=slug).first()
+    if product is None:
+        raise Http404
+    return product
 
 
-class BrandDetail(ListView):
-    model = Product
-    paginate_by = 50
-    template_name = 'product/brand_detail.html'  
+def product_detail(request, slug):
+    product = get_product(slug)
+    related = active_products().exclude(pk=product.pk)
+    if product.category:
+        related = related.filter(category=product.category)
+    return render(request, 'product/product_detail.html', {
+        'product': product,
+        'share_title': product.display_name,
+        'share_image': product.image.url,
+        'structured_data': product_data(request, product),
+        'reviews': product.product_review.select_related('user').order_by('-data')[:50],
+        'related_products': related.order_by('-id')[:4],
+    })
 
-    #@method_decorator(cache_page(60))                      # use cache in cbv
-    def get_queryset(self):
-        brand = Brand.objects.get(slug=self.kwargs['slug'])
-        queryset = Product.objects.filter(brand=brand)
-        return queryset
-      
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["brand"] = Brand.objects.get(slug=self.kwargs['slug'])
-        return context
-    
+
+@require_POST
+@login_required
+def add_review(request, slug):
+    product = get_product(slug)
+    form = ProductReviewForm(request.POST)
+    if form.is_valid():
+        review = form.save(commit=False)
+        review.user = request.user
+        review.product = product
+        review.save()
+        messages.success(request, _('Thank you, your review was added.'))
+    else:
+        messages.error(request, _('Choose a rating and write your review.'))
+    return redirect(product)
+
+
+def brand_list(request):
+    brands = Brand.objects.filter(is_active=True).annotate(
+        items=Count('product_brand', filter=Q(product_brand__is_active=True))).order_by('-items', 'name')
+    page = Paginator(brands, 24).get_page(request.GET.get('page'))
+    return render(request, 'product/brand_list.html', {'page_obj': page})
+
+
+def brand_detail(request, slug):
+    brand = Brand.objects.filter(slug=slug, is_active=True).first()
+    if brand is None:
+        raise Http404
+    return product_list(request, brand=brand)
+
+
+@staff_member_required
+def Product_list_debug(request):
+    data = Product.objects.annotate(new_column=F('price') * 1.5)
+    return render(request, 'product/product_test.html', {'data': data})

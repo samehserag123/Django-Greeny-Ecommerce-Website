@@ -1,10 +1,11 @@
-from .models import Cart, CartDetail
+from django.db.models import Sum
+
+from .models import CartDetail
 
 
-def get_or_create_cart(request):
-    if request.user.is_authenticated:
-        cart,created = Cart.objects.get_or_create(user = request.user, status = 'Inprogress')
-        cart_detail = CartDetail.objects.filter(cart = cart)
-        return {'cart': cart , 'cart_detail': cart_detail}
-    else:
-        return {}
+def cart_summary(request):
+    user = getattr(request, 'user', None)
+    if user is None or not user.is_authenticated:
+        return {'cart_count': 0}
+    lines = CartDetail.objects.filter(cart__user=user, cart__status='Inprogress', product__is_active=True)
+    return {'cart_count': lines.aggregate(n=Sum('quantity'))['n'] or 0}

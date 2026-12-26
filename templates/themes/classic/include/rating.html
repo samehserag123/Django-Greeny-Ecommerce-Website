@@ -1,0 +1,1 @@
+{% with rate=product.avg_rate %}<div class="{{ prefix }}-rating">{% for n in "12345" %}<i class="{% if rate >= forloop.counter %}active {% endif %}icofont-star"></i>{% endfor %}<a href="{{ product.get_absolute_url }}#reviews">({{ product.product_review.all|length }})</a></div>{% endwith %}

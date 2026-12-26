@@ -1,0 +1,4 @@
+<article class="post-card"><a href="{{ article.get_absolute_url }}">
+    <img src="{{ article.image.url }}" alt="" width="1200" height="900" loading="lazy">
+    <div><time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"DATE_FORMAT" }}</time><h3>{{ article.display_title }}</h3><p>{{ article.display_summary }}</p></div>
+</a></article>

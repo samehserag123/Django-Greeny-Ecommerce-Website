@@ -1,0 +1,24 @@
+{% load i18n store %}
+<article class="card">
+    <a class="card-photo" href="{{ product.get_absolute_url }}" tabindex="-1" aria-hidden="true">
+        <img src="{{ product.image.url }}" alt="{{ product.display_name }}" width="1200" height="900" loading="lazy">
+    </a>
+    {% if product.sold_out %}<span class="tag out">{% trans "Sold out" %}</span>
+    {% elif product.discount_percent %}<span class="tag sale"><bdi dir="ltr">-{{ product.discount_percent }}%</bdi></span>
+    {% elif product.flag == 'New' %}<span class="tag">{{ product.get_flag_display }}</span>{% endif %}
+    {% include 'include/card_tools.html' with labels=False %}
+    <div class="card-body">
+        <h3><a href="{{ product.get_absolute_url }}">{{ product.display_name }}</a></h3>
+        <p>{{ product.display_subtitle|truncatechars:90 }}</p>
+        {% with rate=product.avg_rate %}{% if rate %}<div class="rating">{% stars rate %}<span>{{ rate }} ({{ product.product_review.all|length }})</span></div>{% endif %}{% endwith %}
+        <div class="card-end">
+            <div class="price">{{ product.price|money }}{% if product.discount_percent %}<del>{{ product.old_price|money }}</del>{% endif %}</div>
+            {% if not product.sold_out %}<form action="{% url 'orders:add_to_cart' %}" method="post" data-add>
+                {% csrf_token %}
+                <input type="hidden" name="productid" value="{{ product.id|stringformat:'d' }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="add" type="submit" aria-label="{% blocktrans with name=product.display_name %}Add {{ name }} to cart{% endblocktrans %}">{% icon 'cart' %}</button>
+            </form>{% endif %}
+        </div>
+    </div>
+</article>

@@ -1,0 +1,8 @@
+{% load i18n %}<section class="single-banner classic-banner"><div class="container">
+    <h1>{{ title }}</h1>
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">{% trans "Home" %}</a></li>
+        {% if parent_url %}<li class="breadcrumb-item"><a href="{{ parent_url }}">{{ parent }}</a></li>{% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+    </ol>
+</div></section>

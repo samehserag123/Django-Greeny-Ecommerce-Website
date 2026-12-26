@@ -1,0 +1,167 @@
+{% load i18n static store %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as RTL %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if RTL %}rtl{% else %}ltr{% endif %}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %}{{ company.display_name|default:"Greeny" }}</title>
+    <meta name="description" content="{% block description %}{{ company.display_about }}{% endblock %}">
+    <meta name="theme-color" content="#119744">
+    {% include 'includes/meta.html' %}
+    <link rel="icon" href="{% static 'store/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'en/fonts/icofont/icofont.min.css' %}">
+    <link rel="stylesheet" href="{% static 'en/fonts/fontawesome/fontawesome.min.css' %}">
+    <link rel="stylesheet" href="{% static 'en/vendor/bootstrap/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'store/css/components.css' %}">
+    {% if RTL %}
+    <link rel="stylesheet" href="{% static 'ar/css/main.css' %}">
+    {% else %}
+    <link rel="stylesheet" href="{% static 'en/css/main.css' %}">
+    {% endif %}
+    {% block css %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'classic/classic.css' %}">
+</head>
+<body data-error="{% trans 'Something went wrong. Please try again.' %}">
+<a class="skip" href="#main">{% trans "Skip to content" %}</a>
+<div class="backdrop"></div>
+
+<div class="header-top">
+    <div class="container classic-top">
+        <p>{% blocktrans with name=company.display_name|default:"Greeny" %}Welcome to {{ name }}{% endblocktrans %}</p>
+        <div class="classic-top-tools">
+            {% include 'includes/theme_switch.html' %}
+            {% include 'includes/language_switch.html' %}
+        </div>
+        <ul class="header-top-list">
+            <li><a href="{% url 'products:product_list' %}?sale=1">{% trans "Offers" %}</a></li>
+            <li><a href="{% url 'faq' %}">{% trans "Common questions" %}</a></li>
+            <li><a href="{% url 'contact' %}">{% trans "Contact us" %}</a></li>
+        </ul>
+    </div>
+</div>
+
+<header class="header-part">
+    <div class="container">
+        <div class="header-content">
+            <div class="header-media-group">
+                <button type="button" data-open-nav aria-label="{% trans 'Menu' %}"><i class="fas fa-bars"></i></button>
+                {% include 'includes/logo.html' %}
+                <button type="button" data-open-search aria-label="{% trans 'Search' %}"><i class="fas fa-search"></i></button>
+            </div>
+            <span class="header-logo">{% include 'includes/logo.html' %}</span>
+            <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'login' %}{% endif %}" class="header-widget">
+                <i class="fas fa-user"></i><span>{% if user.is_authenticated %}{{ user.username }}{% else %}{% trans "Sign in" %}{% endif %}</span>
+            </a>
+            <form class="header-form" action="{% url 'products:product_list' %}" role="search">
+                <input type="search" name="q" value="{{ query }}" placeholder="{% trans 'Search for a product or brand' %}" aria-label="{% trans 'Search' %}">
+                <button type="submit" aria-label="{% trans 'Search' %}"><i class="fas fa-search"></i></button>
+            </form>
+            <div class="header-widget-group">
+                <a href="{% url 'compare' %}" class="header-widget" aria-label="{% trans 'Compare products' %}"><i class="fas fa-balance-scale"></i><sup data-compare-count {% if not compare_ids %}hidden{% endif %}>{{ compare_ids|length }}</sup></a>
+                <a href="{% url 'wishlist' %}" class="header-widget" aria-label="{% trans 'Wishlist' %}"><i class="fas fa-heart"></i><sup data-wishlist-count {% if not wishlist_ids %}hidden{% endif %}>{{ wishlist_ids|length }}</sup></a>
+                <a href="{% url 'orders:cart' %}" class="header-widget header-cart">
+                    <i class="fas fa-shopping-basket"></i>
+                    <sup data-cart-count {% if not cart_count %}hidden{% endif %}>{{ cart_count|default:0 }}</sup>
+                    <span>{% trans "Cart" %}</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</header>
+
+<nav class="navbar-part" aria-label="{% trans 'Main' %}">
+    <div class="container"><div class="navbar-content">
+        <ul class="navbar-list">
+            <li class="navbar-item"><a class="navbar-link" href="{% url 'home' %}">{% trans "Home" %}</a></li>
+            <li class="navbar-item"><a class="navbar-link" href="{% url 'products:product_list' %}">{% trans "All products" %}</a></li>
+            {% for item in nav_categories %}<li class="navbar-item"><a class="navbar-link" href="{{ item.get_absolute_url }}">{{ item.display_name }}</a></li>{% endfor %}
+            <li class="navbar-item"><a class="navbar-link" href="{% url 'products:brand_list' %}">{% trans "Brands" %}</a></li>
+            <li class="navbar-item"><a class="navbar-link" href="{% url 'content:blog' %}">{% trans "Blog" %}</a></li>
+        </ul>
+        <div class="navbar-info-group">
+            {% if company.call_us %}<div class="navbar-info"><i class="icofont-ui-touch-phone"></i><p><small>{% trans "Call us" %}</small><span><bdi dir="ltr">{{ company.call_us }}</bdi></span></p></div>{% endif %}
+            {% if company.email_us %}<div class="navbar-info"><i class="icofont-ui-email"></i><p><small>{% trans "Email us" %}</small><span><bdi dir="ltr">{{ company.email_us }}</bdi></span></p></div>{% endif %}
+        </div>
+    </div></div>
+</nav>
+
+<aside class="nav-sidebar" id="nav-sidebar">
+    <div class="nav-header">{% include 'includes/logo.html' %}<button class="nav-close" type="button" aria-label="{% trans 'Close' %}"><i class="icofont-close"></i></button></div>
+    <div class="nav-content">
+        <ul class="nav-list">
+            <li><a class="nav-link" href="{% url 'products:product_list' %}">{% trans "All products" %}</a></li>
+            {% for item in nav_categories %}<li><a class="nav-link" href="{{ item.get_absolute_url }}">{{ item.display_name }}</a></li>{% endfor %}
+            <li><a class="nav-link" href="{% url 'products:brand_list' %}">{% trans "Brands" %}</a></li>
+            <li><a class="nav-link" href="{% url 'products:product_list' %}?sale=1">{% trans "Offers" %}</a></li>
+            <li><a class="nav-link" href="{% url 'wishlist' %}">{% trans "Wishlist" %}</a></li>
+            <li><a class="nav-link" href="{% url 'compare' %}">{% trans "Compare products" %}</a></li>
+            <li><a class="nav-link" href="{% url 'content:blog' %}">{% trans "Blog" %}</a></li>
+            <li><a class="nav-link" href="{% url 'about' %}">{% trans "About us" %}</a></li>
+            <li><a class="nav-link" href="{% url 'contact' %}">{% trans "Contact us" %}</a></li>
+            <li><a class="nav-link" href="{% url 'faq' %}">{% trans "Common questions" %}</a></li>
+        </ul>
+    </div>
+</aside>
+
+<div class="toasts" role="status" aria-live="polite">
+    {% for message in messages %}<div class="toast-note toast {{ message.tags }}">{{ message }}</div>{% endfor %}
+</div>
+
+<main id="main">{% block body %}{% endblock %}</main>
+
+<footer class="footer-part">
+    <div class="container">
+        <div class="row">
+            <div class="col-sm-6 col-xl-3"><div class="footer-widget">
+                <span class="footer-logo">{% include 'includes/logo.html' %}</span>
+                <p class="footer-desc">{{ company.display_about }}</p>
+                {% if company.fb_link or company.tw_link or company.insta_link %}
+                <ul class="footer-social">
+                    {% if company.fb_link %}<li><a class="icofont-facebook" href="{{ company.fb_link }}" aria-label="Facebook"></a></li>{% endif %}
+                    {% if company.tw_link %}<li><a class="icofont-twitter" href="{{ company.tw_link }}" aria-label="X"></a></li>{% endif %}
+                    {% if company.insta_link %}<li><a class="icofont-instagram" href="{{ company.insta_link }}" aria-label="Instagram"></a></li>{% endif %}
+                </ul>
+                {% endif %}
+            </div></div>
+            <div class="col-sm-6 col-xl-3"><div class="footer-widget contact">
+                <h3 class="footer-title">{% trans "Contact us" %}</h3>
+                <ul class="footer-contact">
+                    {% if company.email_us %}<li><i class="icofont-ui-email"></i><p><bdi dir="ltr">{{ company.email_us }}</bdi></p></li>{% endif %}
+                    {% if company.call_us %}<li><i class="icofont-ui-touch-phone"></i><p><bdi dir="ltr">{{ company.call_us }}</bdi></p></li>{% endif %}
+                    {% if company.address %}<li><i class="icofont-location-pin"></i><p>{{ company.display_address }}</p></li>{% endif %}
+                </ul>
+            </div></div>
+            <div class="col-sm-6 col-xl-3"><div class="footer-widget">
+                <h3 class="footer-title">{% trans "My account" %}</h3>
+                <div class="footer-links"><ul>
+                    <li><a href="{% url 'accounts:profile' %}">{% trans "My account" %}</a></li>
+                    <li><a href="{% url 'orders:order_list' %}">{% trans "My orders" %}</a></li>
+                    <li><a href="{% url 'orders:cart' %}">{% trans "Cart" %}</a></li>
+                    {% if user.is_staff %}<li><a href="{% url 'accounts:dashboard' %}">{% trans "Dashboard" %}</a></li>{% endif %}
+                    {% if user.is_authenticated %}<li><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit">{% trans "Sign out" %}</button></form></li>{% endif %}
+                </ul></div>
+            </div></div>
+            <div class="col-sm-6 col-xl-3"><div class="footer-widget">
+                <h3 class="footer-title">{% trans "Information" %}</h3>
+                <div class="footer-links"><ul>
+                    <li><a href="{% url 'about' %}">{% trans "About us" %}</a></li>
+                    <li><a href="{% url 'contact' %}">{% trans "Contact us" %}</a></li>
+                    <li><a href="{% url 'faq' %}">{% trans "Common questions" %}</a></li>
+                    {% for item in footer_pages %}<li><a href="{{ item.get_absolute_url }}">{{ item.display_title }}</a></li>{% endfor %}
+                </ul></div>
+            </div></div>
+        </div>
+        <div class="footer-bottom"><p class="footer-copytext">© {% now "Y" %} {{ company.display_name|default:"Greeny" }}</p></div>
+    </div>
+</footer>
+
+<div class="mobile-menu">
+    <a href="{% url 'home' %}"><i class="fas fa-home"></i><span>{% trans "Home" %}</span></a>
+    <a href="{% url 'products:product_list' %}"><i class="fas fa-list"></i><span>{% trans "Products" %}</span></a>
+    <a href="{% url 'orders:cart' %}"><i class="fas fa-shopping-basket"></i><span>{% trans "Cart" %}</span><sup data-cart-count {% if not cart_count %}hidden{% endif %}>{{ cart_count|default:0 }}</sup></a>
+    <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'login' %}{% endif %}"><i class="fas fa-user"></i><span>{% trans "My account" %}</span></a>
+</div>
+{% block scripts %}{% endblock %}
+<script src="{% static 'store/js/store.js' %}" defer></script>
+<script src="{% static 'classic/classic.js' %}" defer></script>
+</body>
+</html>

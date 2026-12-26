@@ -1,42 +1,73 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
-from django.core.files.uploadedfile import SimpleUploadedFile
-from .models import Product, Brand
 
-# Create your tests here.
-
-class ProductModelTest(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        new_brand = Brand.objects.create(
-            name = 'New brand',
-            image = SimpleUploadedFile(name='test_image.jpg', content=open("C:/Users/20128/Desktop/coding.jpeg", 'rb').read(),content_type='image/jpg')
-        )
-
-        Product.objects.create(
-            name = 'product1',
-            sku = 3232,
-            brand=new_brand,
-            price = 100,
-            flag = 'New',
-            description = 'test desc',
-            subtitle = 'good product',
-            image = SimpleUploadedFile(name='test_image.jpg', content=open("C:/Users/20128/Desktop/coding.jpeg", 'rb').read(),content_type='image/jpg')
-
-        )
-
-        # Test Models 
-        def test_product_name_label(self):
-            product = Product.objects.get(id=1)
-            field_label = product._meta.get_field('name').verbose_name
-            self.assertEquel(field_label, 'name')
-
-        def test_firest_name_maxlength(self):
-            product = Product.objects.get(id=1)
-            field_label = product._meta.get_field('name').max_length
-            self.assertEquel(field_label, 120)    
+from .models import Brand, Category, Product
 
 
-       # Test Views
-        def test_view_url_exists_at_desired_location(self):
-            response = self.client.get('/products/')
-            self.assertEqual(response.status_code,200)    
+def make_product(**kwargs):
+    defaults = {'name': 'Phone', 'name_ar': 'موبايل', 'image': 'catalog/iphone-14-blue.webp', 'price': 100,
+                'sku': 1, 'subtitle': 'Good phone', 'description': 'Text', 'flag': 'New'}
+    return Product.objects.create(**{**defaults, **kwargs})
+
+
+class SlugTests(TestCase):
+    def test_same_name_gets_different_slugs_and_rename_keeps_slug(self):
+        first, second = make_product(), make_product()
+        self.assertEqual([first.slug, second.slug], ['phone', 'phone-2'])
+        first.name = 'Renamed'
+        first.save()
+        self.assertEqual(first.slug, 'phone')
+
+    def test_arabic_only_name_still_has_a_slug(self):
+        self.assertEqual(make_product(name='هاتف', sku=77).slug, 'product-77')
+
+
+class StorePagesTests(TestCase):
+    def setUp(self):
+        self.brand = Brand.objects.create(name='Acme', name_ar='أكمي', image='brand/oppo.png')
+        self.phones = Category.objects.create(name='Phones', name_ar='موبايلات')
+        self.product = make_product(brand=self.brand, category=self.phones)
+        self.sale = make_product(name='Watch', name_ar='ساعة', price=50, old_price=80)
+        self.hidden = make_product(name='Hidden', name_ar='', is_active=False)
+
+    def names(self, query=''):
+        return {p.name for p in self.client.get(f'/products/{query}').context['page_obj']}
+
+    def test_pages_follow_the_chosen_language(self):
+        for path in ['/', '/products/', '/products/phone', '/products/brands/', '/products/brands/acme',
+                     '/accounts/login/', '/accounts/signup/', '/accounts/password_reset/']:
+            with self.subTest(path):
+                arabic = self.client.get(path, HTTP_ACCEPT_LANGUAGE='ar')
+                self.assertContains(arabic, '<html lang="ar" dir="rtl">')
+                self.assertContains(self.client.get(path, HTTP_ACCEPT_LANGUAGE='en'), '<html lang="en" dir="ltr">')
+        self.assertContains(self.client.get('/products/', HTTP_ACCEPT_LANGUAGE='ar'), 'alt="موبايل"')
+        self.assertContains(self.client.get('/products/', HTTP_ACCEPT_LANGUAGE='en'), 'alt="Phone"')
+
+    def test_filters(self):
+        self.assertEqual(self.names(), {'Phone', 'Watch'})
+        self.assertEqual(self.names('?q=ساعة'), {'Watch'})
+        self.assertEqual(self.names('?q=acme'), {'Phone'})
+        self.assertEqual(self.names('?category=phones'), {'Phone'})
+        self.assertEqual(self.names('?sale=1'), {'Watch'})
+        self.assertEqual(self.names('?min_value=60&max_value=100'), {'Phone'})
+        self.assertEqual(self.names('?min_value=abc&page=zzz'), {'Phone', 'Watch'})
+
+    def test_hidden_product_is_not_found(self):
+        self.assertEqual(self.client.get('/products/hidden').status_code, 404)
+
+    def test_review_needs_sign_in_and_a_valid_rating(self):
+        url = '/products/phone/add-review'
+        self.client.post(url, {'rate': 5, 'review': 'x'})
+        self.client.force_login(User.objects.create_user('buyer'))
+        self.client.post(url, {'rate': 9, 'review': 'x'})
+        self.assertEqual(self.product.product_review.count(), 0)
+        self.client.post(url, {'rate': 5, 'review': 'x'})
+        self.assertEqual(self.product.product_review.count(), 1)
+
+    def test_only_staff_can_change_products_through_the_api(self):
+        url = '/products/api/list/cbv/phone'
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_login(User.objects.create_user('buyer'))
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.client.force_login(User.objects.create_user('boss', is_staff=True))
+        self.assertEqual(self.client.delete(url).status_code, 204)

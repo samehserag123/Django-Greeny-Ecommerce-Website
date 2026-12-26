@@ -1,14 +1,11 @@
-{% extends 'base.html' %}
-
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{% trans "Order placed" %} | {% endblock %}
 {% block body %}
-<div class = "container">
-    <div class ="jumbotron text-center mt-5 ">
-        <h1 class="text-success">Payment Successful</h1>
-        <p> We received your order. You can now close this window or use the 
-            link below to visit
-            <a href="/">home page</a>.
-        </p>
-    </div>
-</div>        
- 
+<div class="wrap empty">
+    <span class="done">{% icon 'check' %}</span>
+    <h1>{% trans "Your order is placed" %}</h1>
+    <p>{% trans "Order number" %}: <strong><bdi>{{ order.code }}</bdi></strong></p>
+    <p>{% trans "Total" %}: <strong>{{ order.total|money }}</strong> ({% if order.is_paid %}{% trans "paid" %}{% else %}{{ order.get_payment_method_display }}{% endif %})</p>
+    <div class="actions center"><a class="btn" href="{% url 'orders:order_list' %}">{% trans "Follow my order" %}</a><a class="btn outline" href="{% url 'products:product_list' %}">{% trans "Keep shopping" %}</a></div>
+</div>
 {% endblock %}

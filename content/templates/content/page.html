@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{{ page.display_title }} | {% endblock %}
+{% block description %}{{ page.display_title }}{% endblock %}
+{% block body %}
+<div class="wrap page narrow">
+    <div class="page-head"><h1>{{ page.display_title }}</h1></div>
+    <section class="panel text">{{ page.display_body|prose }}<p class="muted">{% trans "Last updated" %}: {{ page.updated_at|date:"DATE_FORMAT" }}</p></section>
+</div>
+{% endblock %}

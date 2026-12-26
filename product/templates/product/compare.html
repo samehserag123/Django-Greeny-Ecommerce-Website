@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{% trans "Compare products" %} | {% endblock %}
+{% block body %}
+<div class="wrap page">
+    <div class="page-head"><h1>{% trans "Compare products" %}</h1></div>
+    {% if products %}
+    <div class="scroll panel compare-box" tabindex="0" role="region" aria-label="{% trans 'Compare products' %}"><table class="compare">
+        <thead><tr><td></td>{% for product in products %}<th scope="col">
+            <a href="{{ product.get_absolute_url }}"><img src="{{ product.image.url }}" alt="" width="1200" height="900">{{ product.display_name }}</a>
+            <form action="{% url 'toggle_compare' product.id %}" method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="link" type="submit" aria-label="{% blocktrans with name=product.display_name %}Remove {{ name }}{% endblocktrans %}">{% trans "Remove" %}</button></form>
+        </th>{% endfor %}</tr></thead>
+        <tbody>
+            <tr><th scope="row">{% trans "Price" %}</th>{% for product in products %}<td><div class="price">{{ product.price|money }}{% if product.discount_percent %}<del>{{ product.old_price|money }}</del>{% endif %}</div></td>{% endfor %}</tr>
+            <tr><th scope="row">{% trans "Category" %}</th>{% for product in products %}<td>{{ product.category.display_name|default:"—" }}</td>{% endfor %}</tr>
+            <tr><th scope="row">{% trans "Rating" %}</th>{% for product in products %}<td>{% with rate=product.avg_rate %}{% if rate %}{% stars rate %} {{ rate }}{% else %}{% trans "No reviews yet" %}{% endif %}{% endwith %}</td>{% endfor %}</tr>
+            {% for label, values in rows %}<tr><th scope="row">{{ label }}</th>{% for value in values %}<td>{{ value|default:"—" }}</td>{% endfor %}</tr>{% endfor %}
+            <tr><td></td>{% for product in products %}<td>{% if product.sold_out %}{% include 'include/stock.html' %}{% else %}
+                <form action="{% url 'orders:add_to_cart' %}" method="post" data-add>{% csrf_token %}<input type="hidden" name="productid" value="{{ product.id|stringformat:'d' }}"><input type="hidden" name="next" value="{{ request.path }}"><button class="btn" type="submit">{% trans "Add to cart" %}</button></form>{% endif %}</td>{% endfor %}</tr>
+        </tbody>
+    </table></div>
+    {% else %}
+    <div class="empty"><h2>{% trans "Nothing to compare yet" %}</h2><p>{% trans "Press the scales on up to 4 products to see them side by side." %}</p><a class="btn" href="{% url 'products:product_list' %}">{% trans "Browse products" %}</a></div>
+    {% endif %}
+</div>
+{% endblock %}

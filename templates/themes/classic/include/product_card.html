@@ -1,0 +1,14 @@
+{% load i18n store %}
+<div class="product-card">
+    <div class="product-media">
+        <div class="product-label">{% include 'include/labels.html' with kind='label-text' %}</div>
+        {% include 'include/card_tools.html' with labels=False %}
+        <a class="product-image" href="{{ product.get_absolute_url }}"><img src="{{ product.image.url }}" alt="{{ product.display_name }}" width="1200" height="900" loading="lazy"></a>
+    </div>
+    <div class="product-content">
+        {% include 'include/rating.html' with prefix='product' %}
+        <h3 class="product-name"><a href="{{ product.get_absolute_url }}">{{ product.display_name }}</a></h3>
+        <p class="product-price">{% if product.discount_percent %}<del>{{ product.old_price|money }}</del>{% endif %}<span>{{ product.price|money }}</span></p>
+        {% if product.sold_out %}<p class="product-add sold-out">{% trans "Sold out" %}</p>{% else %}{% include 'include/add_form.html' %}{% endif %}
+    </div>
+</div>

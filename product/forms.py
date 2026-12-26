@@ -1,7 +1,6 @@
-from . models import ProductReview
 from django import forms
 
-
+from .models import ProductReview
 
 
 class ProductReviewForm(forms.ModelForm):

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{% trans "Contact us" %} | {% endblock %}
+{% block body %}
+<div class="wrap page narrow">
+    <div class="page-head"><h1>{% trans "Contact us" %}</h1></div>
+    <section class="panel">
+        {% if company.call_us %}<div class="saved">{% icon 'phone' %}<span><a href="tel:{{ company.call_us }}"><bdi dir="ltr">{{ company.call_us }}</bdi></a></span></div>{% endif %}
+        {% if company.email_us %}<div class="saved">{% icon 'mail' %}<span><a href="mailto:{{ company.email_us }}"><bdi dir="ltr">{{ company.email_us }}</bdi></a></span></div>{% endif %}
+        {% if company.address %}<div class="saved">{% icon 'pin' %}<span>{{ company.display_address }}</span></div>{% endif %}
+        <p>{% trans "If you are asking about an order, have its number ready. You can find it in My orders." %}</p>
+    </section>
+</div>
+{% endblock %}

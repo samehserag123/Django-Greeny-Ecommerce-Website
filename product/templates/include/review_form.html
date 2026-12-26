@@ -1,0 +1,10 @@
+{% load i18n %}<form action="{% url 'products:add_review' product.slug %}" method="post">
+    {% csrf_token %}
+    <div class="field"><label for="rate">{% trans "Rating" %}</label>
+        <select id="rate" name="rate" required>
+            <option value="">{% trans "Choose" %}</option>
+            <option value="5">5 - {% trans "Excellent" %}</option><option value="4">4 - {% trans "Very good" %}</option><option value="3">3 - {% trans "Good" %}</option><option value="2">2 - {% trans "Fair" %}</option><option value="1">1 - {% trans "Poor" %}</option>
+        </select></div>
+    <div class="field"><label for="review">{% trans "Your review" %}</label><textarea id="review" name="review" rows="4" maxlength="400" required dir="auto"></textarea></div>
+    <button class="btn" type="submit">{% trans "Send review" %}</button>
+</form>

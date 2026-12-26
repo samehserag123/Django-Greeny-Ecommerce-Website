@@ -1,0 +1,7 @@
+{% load i18n store %}
+<dl class="totals">
+    <div><dt>{% trans "Subtotal" %}</dt><dd>{{ subtotal|money }}</dd></div>
+    {% if discount %}<div class="saving"><dt>{% trans "Discount" %}</dt><dd><bdi dir="ltr">-{{ discount|money }}</bdi></dd></div>{% endif %}
+    <div><dt>{% trans "Delivery" %}</dt><dd>{{ delivery_fee|money }}</dd></div>
+    <div class="grand"><dt>{% trans "Total" %}</dt><dd>{{ total|money }}</dd></div>
+</dl>

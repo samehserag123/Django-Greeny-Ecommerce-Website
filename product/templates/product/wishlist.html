@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block title %}{% trans "Wishlist" %} | {% endblock %}
+{% block body %}
+<div class="wrap page">
+    <div class="page-head"><h1>{% trans "Wishlist" %}</h1></div>
+    {% if products %}
+    <div class="grid">{% for product in products %}{% include 'include/product_card.html' %}{% endfor %}</div>
+    {% else %}
+    <div class="empty"><h2>{% trans "Your wishlist is empty" %}</h2><p>{% trans "Press the heart on a product to keep it here." %}</p><a class="btn" href="{% url 'products:product_list' %}">{% trans "Browse products" %}</a></div>
+    {% endif %}
+</div>
+{% endblock %}

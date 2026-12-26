@@ -1,0 +1,2 @@
+{% if product.flag == 'New' %}<span class="{{ kind }} new">{{ product.get_flag_display }}</span>{% elif product.flag == 'Feature' %}<span class="{{ kind }} feat">{{ product.get_flag_display }}</span>{% endif %}
+{% if product.discount_percent %}<span class="{{ kind }} off"><bdi dir="ltr">-{{ product.discount_percent }}%</bdi></span>{% endif %}

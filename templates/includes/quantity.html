@@ -1,0 +1,5 @@
+{% load i18n %}<div class="qty" data-qty>
+    <button type="button" data-step="-1" aria-label="{% trans 'Decrease quantity' %}">−</button>
+    <input type="number" name="quantity" value="{{ value|stringformat:'d' }}" min="1" max="{{ max|default:99|stringformat:'d' }}" aria-label="{% trans 'Quantity' %}">
+    <button type="button" data-step="1" aria-label="{% trans 'Increase quantity' %}">+</button>
+</div>

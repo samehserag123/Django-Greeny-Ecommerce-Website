@@ -1,0 +1,14 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{{ article.display_title }} | {% endblock %}
+{% block description %}{{ article.display_summary }}{% endblock %}
+{% block body %}
+<div class="wrap page">
+    <div class="page-head"><h1>{{ article.display_title }}</h1></div>
+    <article class="post">
+        <p class="muted"><a class="link" href="{% url 'content:blog' %}">{% trans "Blog" %}</a> · <time datetime="{{ article.published_at|date:'c' }}">{{ article.published_at|date:"DATE_FORMAT" }}</time></p>
+        <img src="{{ article.image.url }}" alt="" width="1200" height="900">
+        <div class="text">{{ article.display_body|prose }}</div>
+    </article>
+    {% if products %}<section class="section"><h2>{% trans "Products in this article" %}</h2><div class="grid">{% for product in products %}{% include 'include/product_card.html' %}{% endfor %}</div></section>{% endif %}
+</div>
+{% endblock %}
