@@ -1,10 +1,5 @@
-import random
+import secrets
 
 
-
-
-def generate_code(n = 8):
-    numbers = '0123456789'
-    code = ''.join(random.choice(numbers) for x in range(n))
-    return code
-
+def generate_code(n=8):
+    return ''.join(secrets.choice('0123456789') for _ in range(n))

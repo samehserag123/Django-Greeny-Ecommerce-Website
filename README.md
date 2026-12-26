@@ -1,24 +1,43 @@
-# Django-Greeny-Ecommerce Website
-### site compnents :
-  - Users
-  - Products
-  - Orders
-  - Payments
-  - Coupons
-  - dashboard
-  
-### teck Stack :
-  - python
-  - django (lts)
-  - Django Rest Framework
-  - Postman
-  - Celery
-  - Translation
-  - Docker
-  - Redis
-  - Caching
-  - Model Queryset API
-  - Deploy
-  - Testing
-  - chart.js
-  - Ajax
+# Greeny - متجر إلكتروني عربي / إنجليزي
+
+متجر Django ثنائي اللغة: واجهة عربية من اليمين لليسار وإنجليزية من اليسار لليمين، مع سلة وأكواد خصم ودفع عند الاستلام أو بالبطاقة ومتابعة للطلبات.
+
+A bilingual (Arabic RTL / English LTR) store built with Django and Django REST Framework.
+
+## التشغيل / Run it
+
+```bash
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_store
+python manage.py runserver
+```
+
+`seed_store` adds the sample Arabic/English catalogue and hides the random products made by `dummy_data.py`
+(nothing is deleted; use `--keep-dummy` to leave them visible). The sample prices and discounts are examples: edit them in `/admin/`.
+
+In the admin, every product, category and brand has an Arabic field next to the English one.
+A field left empty in Arabic falls back to the English text.
+
+## Settings (environment variables)
+
+| Variable | Use |
+| --- | --- |
+| `DEBUG` | `True` by default; set `False` in production |
+| `SECRET_KEY`, `ALLOWED_HOSTS` | Required when `DEBUG=False` (hosts are comma separated) |
+| `CSRF_TRUSTED_ORIGINS`, `BEHIND_HTTPS_PROXY` | For HTTPS behind a proxy, e.g. `https://shop.example.com` and `True` |
+| `DATABASE_URL` | Default is the local `db.sqlite3` |
+| `REDIS_URL` | Cache and Celery |
+| `STRIPE_SECRET_KEY` | Turns on card payment |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for `/orders/payment/webhook` (event `checkout.session.completed`) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Real email. Once set, new accounts are activated with an emailed code |
+
+In production also run `python manage.py collectstatic`, and serve `/media/` from the web server.
+
+## Translations and tests
+
+```bash
+python manage.py makemessages -l ar -i frontend -i static -i staticfiles
+python manage.py compilemessages -l ar
+python manage.py test
+```

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}{% load i18n store %}
+{% block title %}{% trans "Cart" %} | {% endblock %}
+{% block body %}
+<div class="wrap page">
+    <div class="page-head"><h1>{% trans "Cart" %}</h1></div>
+    {% if lines %}
+    <div class="split">
+        <ul class="lines">
+            {% for line in lines %}
+            <li>
+                <a href="{{ line.product.get_absolute_url }}"><img src="{{ line.product.image.url }}" alt="{{ line.product.display_name }}"></a>
+                <div class="line-text"><a href="{{ line.product.get_absolute_url }}">{{ line.product.display_name }}</a><span class="muted">{{ line.price|money }}</span></div>
+                <form action="{% url 'orders:update_line' line.id %}" method="post" data-autosubmit>
+                    {% csrf_token %}{% include 'includes/quantity.html' with value=line.quantity %}
+                    <noscript><button type="submit">{% trans "Update" %}</button></noscript>
+                </form>
+                <strong class="line-total">{{ line.total|money }}</strong>
+                <form action="{% url 'orders:update_line' line.id %}" method="post">{% csrf_token %}<button class="icon-btn" name="remove" value="1" aria-label="{% blocktrans with name=line.product.display_name %}Remove {{ name }}{% endblocktrans %}">{% icon 'trash' %}</button></form>
+            </li>
+            {% endfor %}
+        </ul>
+        <aside class="panel">
+            <h2>{% trans "Order summary" %}</h2>
+            <form class="coupon" action="{% url 'orders:apply_coupon' %}" method="post">
+                {% csrf_token %}
+                {% if coupon %}
+                <span>{% trans "Discount code" %}: <bdi>{{ coupon.code }}</bdi></span><button class="link" name="remove" value="1">{% trans "Remove" %}</button>
+                {% else %}
+                <input type="text" name="code" placeholder="{% trans 'Discount code' %}" aria-label="{% trans 'Discount code' %}" required><button class="btn outline" type="submit">{% trans "Apply" %}</button>
+                {% endif %}
+            </form>
+            {% include 'includes/summary.html' %}
+            <a class="btn wide" href="{% url 'orders:checkout' %}">{% trans "Checkout" %}</a>
+        </aside>
+    </div>
+    {% else %}
+    <div class="empty"><h2>{% trans "Your cart is empty" %}</h2><p>{% trans "Add a product and it will show up here." %}</p><a class="btn" href="{% url 'products:product_list' %}">{% trans "Browse products" %}</a></div>
+    {% endif %}
+</div>
+{% endblock %}

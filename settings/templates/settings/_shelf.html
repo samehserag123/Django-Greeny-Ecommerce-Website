@@ -1,0 +1,6 @@
+{% load i18n store %}{% if products %}
+<section class="wrap section">
+    <div class="section-head"><h2>{{ title }}</h2><a class="more" href="{{ more }}">{% trans "See all" %} {% icon 'arrow' %}</a></div>
+    <div class="grid">{% for product in products %}{% include 'include/product_card.html' %}{% endfor %}</div>
+</section>
+{% endif %}

@@ -23,15 +23,17 @@ urlpatterns = [
     path('dj-rest-auth/', include('dj_rest_auth.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
     path('accounts/', include('accounts.urls', namespace='accounts')),
-    path('', home),
+    path('', home, name='home'),
     path('admin/', admin.site.urls),
     path('products/',include('product.urls',namespace='products')),
     path('orders/',include('orders.urls',namespace='orders')),
-    path('__debug__/', include('debug_toolbar.urls')), 
     path('i18n/', include('django.conf.urls.i18n')),   
 
 ]
 
 
-urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
-urlpatterns += static(settings.MEDIA_URL,document_root=settings.MEDIA_ROOT)
+if settings.DEBUG_TOOLBAR:
+    urlpatterns.append(path('__debug__/', include('debug_toolbar.urls')))
+
+# Only active in development; serve /media/ from the web server in production.
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

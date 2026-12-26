@@ -11,22 +11,33 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 """
 import os
 from pathlib import Path
-import django_heroku
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
+def env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-h7ea(mv=fp*zlsk!*udbxgm!^=d#_d7=s)lr&kzz@k52@=j@z0'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Every deployment-specific value comes from the environment (see README).
+DEBUG = env_bool('DEBUG', True)
 
-ALLOWED_HOSTS = []
+SECRET_KEY = os.environ.get('SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set the SECRET_KEY environment variable when DEBUG is off.')
+    SECRET_KEY = 'insecure-local-development-key'
+
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') if env_bool('BEHIND_HTTPS_PROXY') else None
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = env_bool('BEHIND_HTTPS_PROXY')
+
+DEBUG_TOOLBAR = DEBUG and env_bool('DEBUG_TOOLBAR')
 
 
 # Application definition
@@ -45,16 +56,20 @@ INSTALLED_APPS = [
     'product',
     'orders',
     'settings',
-    'debug_toolbar',
     'taggit',
-    'dj_rest_auth'
-    
+    'dj_rest_auth',
 ]
+if DEBUG_TOOLBAR:
+    INSTALLED_APPS.append('debug_toolbar')
 
 REST_FRAMEWORK = {
     'DEFAULT_FILTER_BACKENDS': ['django_filters.rest_framework.DjangoFilterBackend'],
     'DEFAULT_AUTHENTICATION_CLASSES': [
-     'rest_framework.authentication.TokenAuthentication'],
+        'dj_rest_auth.jwt_auth.JWTCookieAuthentication',
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticatedOrReadOnly'],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
     'PAGE_SIZE': 50
 }
@@ -64,20 +79,21 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
-    "debug_toolbar.middleware.DebugToolbarMiddleware",
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if DEBUG_TOOLBAR:
+    MIDDLEWARE.insert(4, 'debug_toolbar.middleware.DebugToolbarMiddleware')
 
 ROOT_URLCONF = 'project.urls'
 
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': ['templates'],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -85,8 +101,9 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'orders.cart_context_processor.get_or_create_cart',
+                'orders.cart_context_processor.cart_summary',
                 'settings.company_context_processor.get_company',
+                'product.context_processors.navigation',
             ],
         },
     },
@@ -99,25 +116,12 @@ WSGI_APPLICATION = 'project.wsgi.application'
 #https://docs.djangoproject.com/en/3.2/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        env='DATABASE_URL',
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+    )
 }
-
-
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': "postgres",
-#         "USER": "postgres",
-#         "PASSWORD": "postgres",
-#         "HOST": "pg",
-#         "PORT": 5432,
-
-#     }
-# }
-
 
 
 # Password validation
@@ -142,7 +146,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/3.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'en'
 
 TIME_ZONE = 'UTC'
 
@@ -158,9 +162,9 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR,"staticfiles")
-STATICFILES_DIRS = [
-    BASE_DIR/ "static",
-]
+# Only the store's own files. static/en and static/ar are the previous theme: no page uses
+# them, and their CSS points at missing files, which makes collectstatic fail.
+STATICFILES_DIRS = [('store', BASE_DIR / 'static' / 'store')]
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / "media"
@@ -177,40 +181,40 @@ INTERNAL_IPS = [
     # ...
 ]
 
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.redis.RedisCache',
-        'LOCATION': 'redis://127.0.0.1:6379',
-    }
-}
+REDIS_URL = os.environ.get('REDIS_URL', '')
+
+if REDIS_URL:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.redis.RedisCache', 'LOCATION': REDIS_URL}}
+else:
+    CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}
 
 
-#LOCALE_PATHS = ['locale']
-# LOCALE_PATHS = (
-#     os.path.join(BASE_DIR, 'locale'),
-# )
-
-
-LOCALE_PATHS = [os.path.join(BASE_DIR,"locale")]
+LOCALE_PATHS = [BASE_DIR / 'locale']
 
 LANGUAGES = [
-    ('ar', ('Arabic')),
-    ('en', ('English')),
+    ('ar', 'العربية'),
+    ('en', 'English'),
 ]
 
 
-
+LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = "/"  # new
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'webmaster@localhost')
+EMAIL_BACKEND = 'django.core.mail.backends.%s.EmailBackend' % ('smtp' if EMAIL_HOST else 'console')
+
+# New accounts must confirm a code by email, but only once email can really be sent.
+REQUIRE_EMAIL_ACTIVATION = env_bool('REQUIRE_EMAIL_ACTIVATION', bool(EMAIL_HOST))
 
 
-
-
-CELERY_BROKER_URL = 'redis://localhost:6379'
-CELERY_RESULT_BACKEND = 'redis://localhost:6379'
-
-
+CELERY_BROKER_URL = REDIS_URL or 'redis://localhost:6379'
+CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 
 
 REST_AUTH = {
@@ -219,14 +223,13 @@ REST_AUTH = {
 }
 
 
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+# Hashed file names need `collectstatic`, so they are only used outside development.
+if not DEBUG:
+    STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
-django_heroku.settings(locals())
 
-
-
-import stripe
-
-STRIPE_PUBLISHABLE_KEY= 'pk_test_51NREMBEsOc8lzOUUf8iyrVc2y0Bl6xLRh35xbKVVvTLC30qNHuE5ppdCAA1zMdgQhfV2CuZ6xwFNDESd7lVoYHaU00IDfPW6Df'
-STRIPE_SECRET_KEY= 'sk_test_51NREMBEsOc8lzOUUiDDjXPZjN4x9qDKdAq58aT6VjUz23kl1VyLWHpfeCJmYxEE7k5kdxRGDd4BSbmbdRk1ZeIS000uMyfyf1c'
-stripe.api_key = STRIPE_SECRET_KEY
+# Card payment is offered at checkout only when STRIPE_SECRET_KEY is set.
+STRIPE_SECRET_KEY = os.environ.get('STRIPE_SECRET_KEY', '')
+STRIPE_WEBHOOK_SECRET = os.environ.get('STRIPE_WEBHOOK_SECRET', '')
+CURRENCY_CODE = 'usd'
+CURRENCY_SYMBOL = '$'

@@ -1,19 +1,24 @@
 from django.urls import path
-from .views import OrderList , checkout, add_to_cart, CreateCheckoutSessionView, success_payment
-from .api import OrderListApi, CartDetailApi, CreateOrder
+
+from . import views
+from .api import CartDetailApi, CreateOrder, OrderListApi
 
 app_name = 'orders'
 
 urlpatterns = [
-    path('', OrderList.as_view(),name='order_list'),
-    path('checkout',checkout,name='checkout'),
-    path('add-to-cart',add_to_cart,name='add_to_cart'),
-    path('create_checkout_session/', CreateCheckoutSessionView.as_view(),name="create_checkout_session"),
-    path("payment/success", success_payment),
+    path('', views.order_list, name='order_list'),
+    path('cart', views.cart, name='cart'),
+    path('cart/line/<int:pk>', views.update_line, name='update_line'),
+    path('cart/coupon', views.apply_coupon, name='apply_coupon'),
+    path('add-to-cart', views.add_to_cart, name='add_to_cart'),
+    path('checkout', views.checkout, name='checkout'),
+    path('done/<str:code>', views.order_success, name='order_success'),
+    path('payment/success', views.payment_success, name='payment_success'),
+    path('payment/cancel/<str:code>', views.payment_cancel, name='payment_cancel'),
+    path('payment/webhook', views.stripe_webhook, name='stripe_webhook'),
 
-    #api
+    # api
     path('api/<str:username>/orders', OrderListApi.as_view()),
     path('api/<str:username>/orders-complete', CreateOrder.as_view()),
     path('api/<str:username>/carts', CartDetailApi.as_view()),
-
 ]
