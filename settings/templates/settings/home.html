@@ -75,4 +75,11 @@
     </div>
 </section>
 {% endif %}
+
+{% if articles %}
+<section class="wrap section">
+    <div class="section-head"><h2>{% trans "From the blog" %}</h2><a class="more" href="{% url 'content:blog' %}">{% trans "See all" %} {% icon 'arrow' %}</a></div>
+    <div class="posts">{% for article in articles %}{% include 'content/_card.html' %}{% endfor %}</div>
+</section>
+{% endif %}
 {% endblock %}

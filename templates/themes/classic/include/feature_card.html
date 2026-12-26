@@ -1,4 +1,4 @@
-{% load store %}
+{% load i18n store %}
 <div class="feature-card">
     <div class="feature-media">
         <div class="feature-label">{% include 'include/labels.html' with kind='label-text' %}</div>
@@ -9,6 +9,6 @@
         {% include 'include/rating.html' with prefix='feature' %}
         <p class="feature-price">{% if product.discount_percent %}<del>{{ product.old_price|money }}</del>{% endif %}<span>{{ product.price|money }}</span></p>
         <p class="feature-desc">{{ product.display_subtitle|truncatechars:90 }}</p>
-        {% include 'include/add_form.html' %}
+        {% if product.sold_out %}<p class="product-add sold-out">{% trans "Sold out" %}</p>{% else %}{% include 'include/add_form.html' %}{% endif %}
     </div>
 </div>

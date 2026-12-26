@@ -1,0 +1,18 @@
+{% load i18n store %}{% autoescape off %}{% if kind == 'store' %}{% trans "A new order has arrived." %}{% elif kind == 'placed' %}{% blocktrans with name=order.full_name|default:order.user.username %}Hello {{ name }}, thank you for your order.{% endblocktrans %}{% else %}{% blocktrans with status=order.get_status_display %}Your order is now: {{ status }}{% endblocktrans %}{% endif %}
+
+{% trans "Order number" %}: {{ order.code }}
+{% for line in order.order_detail.all %}- {% if line.product %}{{ line.product.display_name }}{% else %}{% trans "Product no longer sold" %}{% endif %} × {{ line.quantity }}: {{ line.line_total|money_text }}
+{% endfor %}
+{% if order.discount %}{% trans "Discount" %}: -{{ order.discount|money_text }}
+{% endif %}{% trans "Delivery" %}: {{ order.delivery_fee|money_text }}
+{% trans "Total" %}: {{ order.total|money_text }} ({% if order.is_paid %}{% trans "paid" %}{% else %}{{ order.get_payment_method_display }}{% endif %})
+
+{{ order.full_name }}
+{{ order.phone }}
+{{ order.address }}, {{ order.city }}
+{% if order.notes %}{{ order.notes }}
+{% endif %}
+{% if kind == 'store' %}{% trans "Open the order" %}{% else %}{% trans "Follow my order" %}{% endif %}: {{ link }}
+
+{{ company.display_name|default:"Greeny" }}{% if company.call_us %} - {{ company.call_us }}{% endif %}
+{% endautoescape %}

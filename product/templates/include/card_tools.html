@@ -1,0 +1,10 @@
+{% load i18n store %}<div class="card-tools">
+    <form action="{% url 'toggle_wishlist' product.id %}" method="post" data-toggle="wishlist">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="tool" type="submit" aria-pressed="{% if product.id in wishlist_ids %}true{% else %}false{% endif %}" aria-label="{% blocktrans with name=product.display_name %}Wishlist: {{ name }}{% endblocktrans %}" title="{% trans 'Wishlist' %}">{% icon 'heart' %}{% if labels %}<span>{% trans "Wishlist" %}</span>{% endif %}</button>
+    </form>
+    <form action="{% url 'toggle_compare' product.id %}" method="post" data-toggle="compare">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="tool" type="submit" aria-pressed="{% if product.id in compare_ids %}true{% else %}false{% endif %}" aria-label="{% blocktrans with name=product.display_name %}Compare: {{ name }}{% endblocktrans %}" title="{% trans 'Compare' %}">{% icon 'compare' %}{% if labels %}<span>{% trans "Compare" %}</span>{% endif %}</button>
+    </form>
+</div>

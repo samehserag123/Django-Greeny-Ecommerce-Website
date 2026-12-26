@@ -6,6 +6,7 @@
     <title>{% block title %}{% endblock %}{{ company.display_name|default:"Greeny" }}</title>
     <meta name="description" content="{% block description %}{{ company.display_about }}{% endblock %}">
     <meta name="theme-color" content="#0d2a20">
+    {% include 'includes/meta.html' %}
     <link rel="icon" href="{% static 'store/favicon.svg' %}" type="image/svg+xml">
     <link rel="preload" href="{% static 'store/fonts/cairo-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% if RTL %}<link rel="preload" href="{% static 'store/fonts/cairo-arabic-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>{% endif %}
@@ -33,6 +34,7 @@
                     <strong>{{ user.username }}</strong>
                     <a href="{% url 'accounts:profile' %}">{% trans "My account" %}</a>
                     <a href="{% url 'orders:order_list' %}">{% trans "My orders" %}</a>
+                    <a href="{% url 'wishlist' %}">{% trans "Wishlist" %}</a>
                     {% if user.is_staff %}<a href="{% url 'accounts:dashboard' %}">{% trans "Dashboard" %}</a>{% endif %}
                     <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button type="submit">{% trans "Sign out" %}</button></form>
                 </div>
@@ -40,6 +42,8 @@
             {% else %}
             <a class="icon-btn" href="{% url 'login' %}" aria-label="{% trans 'Sign in' %}">{% icon 'user' %}</a>
             {% endif %}
+            <a class="icon-btn wide-only" href="{% url 'compare' %}" aria-label="{% trans 'Compare products' %}">{% icon 'compare' %}<span class="badge" data-compare-count {% if not compare_ids %}hidden{% endif %}>{{ compare_ids|length }}</span></a>
+            <a class="icon-btn wide-only" href="{% url 'wishlist' %}" aria-label="{% trans 'Wishlist' %}">{% icon 'heart' %}<span class="badge" data-wishlist-count {% if not wishlist_ids %}hidden{% endif %}>{{ wishlist_ids|length }}</span></a>
             <a class="icon-btn" href="{% url 'orders:cart' %}" aria-label="{% trans 'Cart' %}">
                 {% icon 'cart' %}<span class="badge" data-cart-count {% if not cart_count %}hidden{% endif %}>{{ cart_count|default:0 }}</span>
             </a>
@@ -51,6 +55,9 @@
             {% for item in nav_categories %}<a href="{{ item.get_absolute_url }}">{{ item.display_name }}</a>{% endfor %}
             <a href="{% url 'products:brand_list' %}">{% trans "Brands" %}</a>
             <a class="nav-sale" href="{% url 'products:product_list' %}?sale=1">{% trans "Offers" %}</a>
+            <a href="{% url 'content:blog' %}">{% trans "Blog" %}</a>
+            <a class="mobile-only" href="{% url 'wishlist' %}">{% trans "Wishlist" %}</a>
+            <a class="mobile-only" href="{% url 'compare' %}">{% trans "Compare products" %}</a>
             {% include 'includes/theme_switch.html' with extra='mobile-only' %}
         </div>
     </nav>
@@ -84,6 +91,8 @@
             <a href="{% url 'about' %}">{% trans "About us" %}</a>
             <a href="{% url 'contact' %}">{% trans "Contact us" %}</a>
             <a href="{% url 'faq' %}">{% trans "Common questions" %}</a>
+            <a href="{% url 'content:blog' %}">{% trans "Blog" %}</a>
+            {% for item in footer_pages %}<a href="{{ item.get_absolute_url }}">{{ item.display_title }}</a>{% endfor %}
         </div>
         {% if company.call_us or company.email_us or company.address %}
         <div>

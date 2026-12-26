@@ -1,13 +1,15 @@
 from django.contrib.auth.models import User
 from django.test import TestCase
 
+from content.models import Page
+from content.tests import make_article
 from product.tests import make_product
 
 from .models import Company
 from .themes import THEMES
 
 PAGES = ['/', '/products/', '/products/?q=none', '/products/phone', '/products/brands/', '/about/', '/contact/',
-         '/faq/', '/orders/', '/orders/cart', '/orders/checkout', '/accounts/profile/', '/accounts/dashboard']
+         '/faq/', '/blog/', '/blog/guide/', '/pages/privacy/', '/wishlist/', '/compare/', '/orders/', '/orders/cart', '/orders/checkout', '/accounts/profile/', '/accounts/dashboard']
 
 
 class ThemeTests(TestCase):
@@ -18,6 +20,10 @@ class ThemeTests(TestCase):
         product = make_product(flag='New')
         self.client.force_login(User.objects.create_user('boss', is_staff=True))
         self.client.post('/orders/add-to-cart', {'productid': product.id})
+        self.client.post(f'/wishlist/{product.id}')
+        self.client.post(f'/compare/{product.id}')
+        make_article('Guide').products.add(product)
+        Page.objects.create(title='Privacy', body='x', is_published=True)
         for theme, _ in THEMES:
             self.client.post('/theme/', {'theme': theme})
             for language in ['ar', 'en']:

@@ -7,11 +7,13 @@ from unittest import mock
 
 import stripe
 from django.contrib.auth.models import User
+from django.core import mail
 from django.test import TestCase, override_settings
 
 from product.tests import make_product
 from settings.models import DeliveryFee
 
+from . import services
 from .models import Cart, CartDetail, Coupon, Order
 
 DETAILS = {'full_name': 'Mona', 'phone': '0100', 'city': 'Cairo', 'address': '1 Nile St', 'notes': ''}
@@ -84,6 +86,102 @@ class CheckoutTests(ShoppingTestCase):
         self.assertEqual(self.client.get('/orders/api/buyer/orders').status_code, 403)
 
 
+class StockTests(ShoppingTestCase):
+    def setUp(self):
+        super().setUp()
+        self.set_stock(3)
+
+    def set_stock(self, stock):
+        self.product.stock = stock
+        self.product.save()
+
+    def stock(self):
+        self.product.refresh_from_db()
+        return self.product.stock
+
+    def test_cart_never_holds_more_than_the_stock(self):
+        self.add(2)
+        self.add(2)
+        self.assertEqual(CartDetail.objects.get().quantity, 3)
+        self.set_stock(1)
+        response = self.client.get('/orders/checkout')
+        self.assertRedirects(response, '/orders/cart')
+        self.assertEqual(CartDetail.objects.get().quantity, 1)
+        self.set_stock(0)
+        self.client.get('/orders/cart')
+        self.assertFalse(CartDetail.objects.exists())
+        self.add()
+        self.assertFalse(CartDetail.objects.exists())
+
+    def test_losing_the_last_piece_during_checkout_makes_no_order(self):
+        self.add(3)
+        self.client.post('/orders/cart/coupon', {'code': 'TEN'})
+        lines = services.refresh_lines(services.get_active_cart(self.user))
+        self.set_stock(2)
+        # The other buyer's order lands after this cart was read.
+        with mock.patch('orders.services.refresh_lines', return_value=lines), self.assertRaises(services.OutOfStock):
+            cart = Cart.objects.get()
+            cart.changed = False
+            with mock.patch('orders.services.Cart.objects') as carts:
+                carts.select_for_update().filter().order_by().first.return_value = cart
+                services.place_order(self.user, DETAILS, coupon=self.coupon)
+        self.assertEqual((Order.objects.count(), self.stock(), Coupon.objects.get().quantity), (0, 2, 1))
+
+    def test_buyer_can_cancel_until_it_is_processed(self):
+        self.add(2)
+        self.client.post('/orders/checkout', DETAILS)
+        order = Order.objects.get()
+        self.assertEqual(self.stock(), 1)
+        url = f'/orders/cancel/{order.code}'
+        self.client.force_login(User.objects.create_user('other'))
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.client.force_login(self.user)
+        Order.objects.update(status='Processed')
+        self.client.post(url)
+        self.assertEqual(self.stock(), 1)
+        Order.objects.update(status='Recieved')
+        for _ in range(2):
+            self.client.post(url)
+        order.refresh_from_db()
+        self.assertEqual((order.status, self.stock()), ('Cancelled', 3))
+
+    def test_admin_status_change_moves_stock_and_emails_the_buyer(self):
+        User.objects.filter(pk=self.user.pk).update(email='buyer@example.com')
+        self.add(2)
+        self.client.post('/orders/checkout', DETAILS, HTTP_ACCEPT_LANGUAGE='ar')
+        order = Order.objects.get()
+        self.client.force_login(User.objects.create_superuser('boss'))
+        form = {'code': order.code, 'user': self.user.pk, 'cart': order.cart_id, 'payment_method': 'cod',
+                'discount': 0, 'delivery_fee': 40, 'order_time_0': '2026-01-01', 'order_time_1': '10:00',
+                'order_detail-TOTAL_FORMS': 0, 'order_detail-INITIAL_FORMS': 0}
+        for status, stock in [('Cancelled', 3), ('Processed', 1), ('Processed', 1)]:
+            response = self.client.post(f'/admin/orders/order/{order.pk}/change/', {**form, 'status': status})
+            self.assertEqual((response.status_code, self.stock()), (302, stock))
+        self.assertEqual(len(mail.outbox), 3)  # placed, cancelled, processed; saving again sends nothing
+        self.assertIn('استلمنا طلبك', mail.outbox[0].subject)
+
+
+class OrderEmailTests(ShoppingTestCase):
+    @override_settings(ORDERS_EMAIL='shop@example.com')
+    def test_buyer_and_store_are_told(self):
+        User.objects.filter(pk=self.user.pk).update(email='buyer@example.com')
+        self.add(2)
+        self.client.post('/orders/checkout', {**DETAILS, 'notes': 'Ring & wait'}, HTTP_ACCEPT_LANGUAGE='en')
+        buyer, store = mail.outbox
+        self.assertEqual((buyer.to, store.to), (['buyer@example.com'], ['shop@example.com']))
+        self.assertIn('Total: $240 (', buyer.body)
+        self.assertIn('Ring & wait', buyer.body)
+        self.assertIn('http://testserver/orders/', buyer.body)
+        self.assertIn('/admin/orders/order/', store.body)
+
+    def test_mail_failure_does_not_lose_the_order(self):
+        User.objects.filter(pk=self.user.pk).update(email='buyer@example.com')
+        self.add()
+        with mock.patch('orders.emails.send_mail', side_effect=OSError), self.assertLogs('orders.emails', 'ERROR'):
+            response = self.client.post('/orders/checkout', DETAILS)
+        self.assertRedirects(response, f'/orders/done/{Order.objects.get().code}')
+
+
 @override_settings(STRIPE_SECRET_KEY='sk_test_x', STRIPE_WEBHOOK_SECRET='whsec_x')
 class CardPaymentTests(ShoppingTestCase):
     def start(self):
@@ -134,3 +232,17 @@ class CardPaymentTests(ShoppingTestCase):
                                         HTTP_STRIPE_SIGNATURE=f't={now},v1={signature}')
             order.refresh_from_db()
             self.assertEqual((response.status_code, order.is_paid), (status, paid))
+
+    def test_expired_payment_page_frees_the_stock_and_a_late_payment_takes_it_again(self):
+        self.product.stock = 1
+        self.product.save()
+        order, _ = self.start()
+        session = {'payment_status': 'unpaid', 'metadata': {'order_id': str(order.pk)}}
+        stock = []
+        for _ in range(2):
+            services.cancel_expired(session)
+            self.product.refresh_from_db()
+            stock.append(self.product.stock)
+        self.come_back(order, 'paid')
+        self.product.refresh_from_db()
+        self.assertEqual((stock, self.product.stock, order.status), ([1, 1], 0, 'Recieved'))

@@ -83,6 +83,9 @@ class Order(models.Model):
     coupon = models.ForeignKey('Coupon', on_delete=models.SET_NULL, null=True, blank=True)
     discount = models.FloatField(_('discount'), default=0)
     delivery_fee = models.FloatField(_('delivery fee'), default=0)
+    # True while this order's quantities are taken out of the products' stock.
+    stock_taken = models.BooleanField(default=False, editable=False)
+    language = models.CharField(_('language'), max_length=8, default='ar', editable=False)
 
     class Meta:
         verbose_name = _('order')
@@ -98,6 +101,10 @@ class Order(models.Model):
     @property
     def total(self):
         return round(self.subtotal - self.discount + self.delivery_fee, 2)
+
+    @property
+    def can_cancel(self):
+        return self.status == 'Recieved' and not self.is_paid
 
     @property
     def steps(self):

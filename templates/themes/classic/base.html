@@ -6,6 +6,7 @@
     <title>{% block title %}{% endblock %}{{ company.display_name|default:"Greeny" }}</title>
     <meta name="description" content="{% block description %}{{ company.display_about }}{% endblock %}">
     <meta name="theme-color" content="#119744">
+    {% include 'includes/meta.html' %}
     <link rel="icon" href="{% static 'store/favicon.svg' %}" type="image/svg+xml">
     <link rel="stylesheet" href="{% static 'en/fonts/icofont/icofont.min.css' %}">
     <link rel="stylesheet" href="{% static 'en/fonts/fontawesome/fontawesome.min.css' %}">
@@ -55,6 +56,8 @@
                 <button type="submit" aria-label="{% trans 'Search' %}"><i class="fas fa-search"></i></button>
             </form>
             <div class="header-widget-group">
+                <a href="{% url 'compare' %}" class="header-widget" aria-label="{% trans 'Compare products' %}"><i class="fas fa-balance-scale"></i><sup data-compare-count {% if not compare_ids %}hidden{% endif %}>{{ compare_ids|length }}</sup></a>
+                <a href="{% url 'wishlist' %}" class="header-widget" aria-label="{% trans 'Wishlist' %}"><i class="fas fa-heart"></i><sup data-wishlist-count {% if not wishlist_ids %}hidden{% endif %}>{{ wishlist_ids|length }}</sup></a>
                 <a href="{% url 'orders:cart' %}" class="header-widget header-cart">
                     <i class="fas fa-shopping-basket"></i>
                     <sup data-cart-count {% if not cart_count %}hidden{% endif %}>{{ cart_count|default:0 }}</sup>
@@ -72,6 +75,7 @@
             <li class="navbar-item"><a class="navbar-link" href="{% url 'products:product_list' %}">{% trans "All products" %}</a></li>
             {% for item in nav_categories %}<li class="navbar-item"><a class="navbar-link" href="{{ item.get_absolute_url }}">{{ item.display_name }}</a></li>{% endfor %}
             <li class="navbar-item"><a class="navbar-link" href="{% url 'products:brand_list' %}">{% trans "Brands" %}</a></li>
+            <li class="navbar-item"><a class="navbar-link" href="{% url 'content:blog' %}">{% trans "Blog" %}</a></li>
         </ul>
         <div class="navbar-info-group">
             {% if company.call_us %}<div class="navbar-info"><i class="icofont-ui-touch-phone"></i><p><small>{% trans "Call us" %}</small><span><bdi dir="ltr">{{ company.call_us }}</bdi></span></p></div>{% endif %}
@@ -88,6 +92,9 @@
             {% for item in nav_categories %}<li><a class="nav-link" href="{{ item.get_absolute_url }}">{{ item.display_name }}</a></li>{% endfor %}
             <li><a class="nav-link" href="{% url 'products:brand_list' %}">{% trans "Brands" %}</a></li>
             <li><a class="nav-link" href="{% url 'products:product_list' %}?sale=1">{% trans "Offers" %}</a></li>
+            <li><a class="nav-link" href="{% url 'wishlist' %}">{% trans "Wishlist" %}</a></li>
+            <li><a class="nav-link" href="{% url 'compare' %}">{% trans "Compare products" %}</a></li>
+            <li><a class="nav-link" href="{% url 'content:blog' %}">{% trans "Blog" %}</a></li>
             <li><a class="nav-link" href="{% url 'about' %}">{% trans "About us" %}</a></li>
             <li><a class="nav-link" href="{% url 'contact' %}">{% trans "Contact us" %}</a></li>
             <li><a class="nav-link" href="{% url 'faq' %}">{% trans "Common questions" %}</a></li>
@@ -139,6 +146,7 @@
                     <li><a href="{% url 'about' %}">{% trans "About us" %}</a></li>
                     <li><a href="{% url 'contact' %}">{% trans "Contact us" %}</a></li>
                     <li><a href="{% url 'faq' %}">{% trans "Common questions" %}</a></li>
+                    {% for item in footer_pages %}<li><a href="{{ item.get_absolute_url }}">{{ item.display_title }}</a></li>{% endfor %}
                 </ul></div>
             </div></div>
         </div>

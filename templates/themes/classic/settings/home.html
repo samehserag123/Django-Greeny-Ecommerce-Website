@@ -61,5 +61,11 @@
     <div class="row justify-content-center">{% for review in reviews %}<div class="col-md-4"><figure class="panel classic-review">{% stars review.rate %}<blockquote dir="auto">{{ review.review }}</blockquote><figcaption>{{ review.user|default_if_none:"" }} <a href="{{ review.product.get_absolute_url }}">{{ review.product.display_name }}</a></figcaption></figure></div>{% endfor %}</div>
 </div></section>
 {% endif %}
+{% if articles %}
+<section class="section"><div class="container">
+    <div class="section-heading"><h2>{% trans "From the blog" %}</h2></div>
+    <div class="posts">{% for article in articles %}{% include 'content/_card.html' %}{% endfor %}</div>
+</div></section>
+{% endif %}
 {% endblock %}
 {% block scripts %}<script src="{% static 'en/vendor/bootstrap/jquery-1.12.4.min.js' %}" defer></script><script src="{% static 'en/vendor/slickslider/slick.min.js' %}" defer></script>{% endblock %}

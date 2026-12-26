@@ -6,7 +6,7 @@
         const toast = document.createElement('div');
         toast.className = `toast ${type}`;
         toast.textContent = text;
-        toasts.append(toast);
+        toasts.replaceChildren(toast);  // Only the latest matters when several buttons are pressed.
         fade(toast);
     };
     toasts.querySelectorAll('.toast').forEach(fade);
@@ -27,7 +27,7 @@
         box.addEventListener('click', event => {
             const step = Number(event.target.dataset.step);
             if (!step) return;
-            const value = Math.min(99, Math.max(1, (Number(input.value) || 1) + step));
+            const value = Math.min(Number(input.max) || 99, Math.max(1, (Number(input.value) || 1) + step));
             if (value === Number(input.value)) return;
             input.value = value;
             input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -58,11 +58,34 @@
                     badge.textContent = data.count;
                     badge.hidden = !data.count;
                 });
-                notify(data.message);
+                notify(data.message, data.ok ? '' : 'error');
             } catch {
                 notify(document.body.dataset.error, 'error');
             } finally {
                 button.disabled = false;
+            }
+        });
+    });
+
+    // The same product can be on the page twice, so every button for it is updated.
+    document.querySelectorAll('[data-toggle]').forEach(form => {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await response.json();
+                if (data.login) { location.href = data.login; return; }
+                document.querySelectorAll(`form[action="${form.getAttribute('action')}"] [aria-pressed]`)
+                    .forEach(button => button.setAttribute('aria-pressed', data.on));
+                document.querySelectorAll(`[data-${form.dataset.toggle}-count]`).forEach(badge => {
+                    badge.textContent = data.count;
+                    badge.hidden = !data.count;
+                });
+                notify(data.message, data.ok ? '' : 'error');
+            } catch {
+                notify(document.body.dataset.error, 'error');
             }
         });
     });

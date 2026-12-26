@@ -88,6 +88,19 @@ h1, h2, h3, .breadcrumb a, .breadcrumb li, .product-name a, .feature-name a, .de
 .brand-wrap img { width: 110px; height: 80px; object-fit: contain; border-radius: 0; }
 .classic-review { text-align: center; }
 
+p.sold-out { margin: 0; color: var(--sale); cursor: default; }
+p.sold-out:hover { background: var(--chalk); color: var(--sale); }
+.header-widget-group { gap: .3rem; }
+.header-widget-group .header-widget { margin: 0; }
+.text ul li { list-style: disc; }
+
+/* The original theme paints table heads green. */
+.compare thead, .compare thead tr, .compare thead th, .specs tr, .compare tr { background: none; }
+.compare thead th, .compare thead a { color: var(--heading) !important; }
+.compare thead .link { color: var(--primary); }
+.compare th, .compare td, .specs th, .specs td { border-inline: 0 !important; text-align: start; }
+.pages a { color: var(--primary); }
+
 /* Home slider: the original background picture is only a size placeholder */
 .banner-part { margin: 0; }
 .banner-part::before { display: none; }

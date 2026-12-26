@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from product.models import Product
 
-from . import services
+from . import emails, services
 from .models import Order
 from .serializers import CartSerializer, OrderListSerializer
 
@@ -30,9 +30,13 @@ class CreateOrder(generics.GenericAPIView):
     permission_classes = [IsOwner]
 
     def post(self, request, *args, **kwargs):
-        order = services.place_order(request.user, {})
+        try:
+            order = services.place_order(request.user, {})
+        except services.OutOfStock:
+            return Response({'status': 'error', 'message': 'some products ran out, check the cart'}, status=409)
         if order is None:
             return Response({'status': 'error', 'message': 'cart is empty'}, status=400)
+        emails.order_placed(request, order)
         return Response({'status': 'created', 'message': 'order created successfully', 'code': order.code})
 
 
@@ -49,8 +53,10 @@ class CartDetailApi(generics.GenericAPIView):
             quantity = int(request.data.get('quantity', 1))
         except (TypeError, ValueError):
             return Response({'status': 'error', 'message': 'quantity must be a number'}, status=400)
-        services.set_quantity(services.get_active_cart(request.user), product, quantity)
-        return Response({'status': 'created'})
+        quantity = services.set_quantity(services.get_active_cart(request.user), product, quantity)
+        if not quantity:
+            return Response({'status': 'error', 'message': 'sold out'}, status=409)
+        return Response({'status': 'created', 'quantity': quantity})
 
     def delete(self, request, *args, **kwargs):
         product = self.get_product(request)

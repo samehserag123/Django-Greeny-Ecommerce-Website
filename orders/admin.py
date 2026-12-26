@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from . import emails, services
 from .models import Cart, CartDetail, Coupon, Order, OredrDetail
 
 
@@ -18,6 +19,17 @@ class OrderAdmin(admin.ModelAdmin):
     search_fields = ['code', 'full_name', 'phone']
     raw_id_fields = ['user', 'cart']
     ordering = ['-order_time']
+
+    def save_model(self, request, obj, form, change):
+        before = Order.objects.filter(pk=obj.pk).values_list('status', flat=True).first()
+        super().save_model(request, obj, form, change)
+        if not change or before == obj.status:
+            return
+        if obj.status == 'Cancelled':
+            services.release_stock(obj)
+        elif before == 'Cancelled':
+            services.retake_stock(obj)
+        emails.status_changed(request, obj)
 
 
 @admin.register(CartDetail)

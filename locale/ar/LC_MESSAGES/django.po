@@ -94,6 +94,9 @@ msgstr "الإجمالي"
 msgid "Status"
 msgstr "الحالة"
 
+msgid "Running out"
+msgstr "قارب على النفاد"
+
 msgid "Orders by status"
 msgstr "الطلبات حسب الحالة"
 
@@ -212,6 +215,82 @@ msgstr "تم تفعيل حسابك. يمكنك تسجيل الدخول الآن.
 msgid "This code is not correct."
 msgstr "الرمز غير صحيح."
 
+msgid "Articles and pages"
+msgstr "المقالات والصفحات"
+
+msgid ""
+"Leave an empty line between paragraphs. Start a line with \"## \" for a "
+"heading or \"- \" for a list item."
+msgstr ""
+"اترك سطرًا فارغًا بين الفقرات. ابدأ السطر بـ \"## \" للعنوان أو \"- \" لعنصر"
+" في قائمة."
+
+msgid "title"
+msgstr "العنوان"
+
+msgid "title (Arabic)"
+msgstr "العنوان (بالعربية)"
+
+msgid "text"
+msgstr "النص"
+
+msgid "text (Arabic)"
+msgstr "النص (بالعربية)"
+
+msgid "published"
+msgstr "منشور"
+
+msgid "summary"
+msgstr "الملخص"
+
+msgid "summary (Arabic)"
+msgstr "الملخص (بالعربية)"
+
+msgid "image"
+msgstr "الصورة"
+
+msgid "publish date"
+msgstr "تاريخ النشر"
+
+msgid "products in this article"
+msgstr "منتجات المقال"
+
+msgid "article"
+msgstr "مقال"
+
+msgid "articles"
+msgstr "المقالات"
+
+msgid "page"
+msgstr "صفحة"
+
+msgid "pages"
+msgstr "الصفحات"
+
+msgid "Blog"
+msgstr "المدونة"
+
+msgid "Products in this article"
+msgstr "منتجات من المقال"
+
+msgid "No articles yet"
+msgstr "لا توجد مقالات بعد"
+
+msgid "Last updated"
+msgstr "آخر تحديث"
+
+#, python-format
+msgid "We received your order %(code)s"
+msgstr "استلمنا طلبك %(code)s"
+
+#, python-format
+msgid "New order %(code)s"
+msgstr "طلب جديد %(code)s"
+
+#, python-format
+msgid "Your order %(code)s: %(status)s"
+msgstr "طلبك %(code)s: %(status)s"
+
 msgid "Awaiting payment"
 msgstr "في انتظار الدفع"
 
@@ -259,6 +338,9 @@ msgstr "الخصم"
 
 msgid "delivery fee"
 msgstr "رسوم التوصيل"
+
+msgid "language"
+msgstr "اللغة"
 
 msgid "order"
 msgstr "طلب"
@@ -312,8 +394,40 @@ msgstr "طلبك"
 msgid "Place order"
 msgstr "تأكيد الطلب"
 
+msgid "A new order has arrived."
+msgstr "وصل طلب جديد."
+
+#, python-format
+msgid "Hello %(name)s, thank you for your order."
+msgstr "أهلًا %(name)s، شكرًا لطلبك."
+
+#, python-format
+msgid "Your order is now: %(status)s"
+msgstr "حالة طلبك الآن: %(status)s"
+
+msgid "Order number"
+msgstr "رقم الطلب"
+
 msgid "Product no longer sold"
 msgstr "منتج لم يعد متاحًا"
+
+msgid "Discount"
+msgstr "الخصم"
+
+msgid "Delivery"
+msgstr "التوصيل"
+
+msgid "Open the order"
+msgstr "افتح الطلب"
+
+msgid "Follow my order"
+msgstr "متابعة الطلب"
+
+msgid "Cancel this order"
+msgstr "إلغاء هذا الطلب"
+
+msgid "Yes, cancel the order"
+msgstr "نعم، ألغِ الطلب"
 
 msgid "No orders yet"
 msgstr "لا توجد طلبات بعد"
@@ -324,17 +438,21 @@ msgstr "تم الطلب"
 msgid "Your order is placed"
 msgstr "تم تسجيل طلبك"
 
-msgid "Order number"
-msgstr "رقم الطلب"
-
-msgid "Follow my order"
-msgstr "متابعة الطلب"
-
 msgid "Keep shopping"
 msgstr "متابعة التسوق"
 
 msgid "Added to your cart."
 msgstr "تمت الإضافة إلى السلة."
+
+msgid "This product is sold out."
+msgstr "هذا المنتج نفد من المخزون."
+
+#, python-format
+msgid "Only %(n)d available, and that is what your cart has now."
+msgstr "المتاح %(n)d فقط، وهذا ما في سلتك الآن."
+
+msgid "Some products ran out, so we updated your cart. Please check it."
+msgstr "نفدت بعض المنتجات، فعدّلنا سلتك. راجعها من فضلك."
 
 msgid "The discount code was applied."
 msgstr "تم تطبيق كود الخصم."
@@ -355,8 +473,30 @@ msgstr "الدفع بالبطاقة غير متاح الآن. حاول مرة أ
 msgid "We could not confirm this payment."
 msgstr "لم نتمكن من تأكيد عملية الدفع."
 
+msgid "Your order was cancelled."
+msgstr "تم إلغاء طلبك."
+
+msgid "This order can no longer be cancelled here. Please contact us."
+msgstr "لم يعد إلغاء هذا الطلب ممكنًا من هنا. تواصل معنا من فضلك."
+
 msgid "Payment was cancelled. Your cart is still here."
 msgstr "تم إلغاء الدفع. منتجاتك ما زالت في السلة."
+
+msgid "Saved to your wishlist."
+msgstr "أُضيف إلى المفضلة."
+
+msgid "Removed from your wishlist."
+msgstr "أُزيل من المفضلة."
+
+#, python-format
+msgid "You can compare up to %(n)d products. Remove one first."
+msgstr "يمكنك مقارنة %(n)d منتجات كحد أقصى. أزل واحدًا أولًا."
+
+msgid "Added to the comparison."
+msgstr "أُضيف إلى المقارنة."
+
+msgid "Removed from the comparison."
+msgstr "أُزيل من المقارنة."
 
 msgid "New"
 msgstr "جديد"
@@ -372,9 +512,6 @@ msgstr "الاسم"
 
 msgid "name (Arabic)"
 msgstr "الاسم بالعربية"
-
-msgid "image"
-msgstr "الصورة"
 
 msgid "category"
 msgstr "القسم"
@@ -409,6 +546,12 @@ msgstr "العلامة"
 msgid "brand"
 msgstr "الماركة"
 
+msgid "stock"
+msgstr "المخزون"
+
+msgid "Leave empty if you do not count this product."
+msgstr "اتركه فارغًا إذا كنت لا تتابع عدد هذا المنتج."
+
 msgid "shown in the store"
 msgstr "ظاهر في المتجر"
 
@@ -426,6 +569,35 @@ msgstr "التقييم"
 
 msgid "review"
 msgstr "المراجعة"
+
+msgid "value"
+msgstr "القيمة"
+
+msgid "value (Arabic)"
+msgstr "القيمة (بالعربية)"
+
+msgid "specification"
+msgstr "مواصفة"
+
+msgid "specifications"
+msgstr "المواصفات"
+
+#, python-format
+msgid "Wishlist: %(name)s"
+msgstr "المفضلة: %(name)s"
+
+msgid "Wishlist"
+msgstr "المفضلة"
+
+#, python-format
+msgid "Compare: %(name)s"
+msgstr "المقارنة: %(name)s"
+
+msgid "Compare"
+msgstr "قارن"
+
+msgid "Sold out"
+msgstr "نفد من المخزون"
 
 #, python-format
 msgid "Add %(name)s to cart"
@@ -459,8 +631,36 @@ msgid "Send review"
 msgstr "إرسال التقييم"
 
 #, python-format
+msgid "Left in stock: %(n)s"
+msgstr "المتبقي في المخزون: %(n)s"
+
+msgid "In stock"
+msgstr "متوفر"
+
+#, python-format
 msgid "Products: %(n)s"
 msgstr "عدد المنتجات: %(n)s"
+
+msgid "Compare products"
+msgstr "مقارنة المنتجات"
+
+msgid "Price"
+msgstr "السعر"
+
+msgid "Category"
+msgstr "القسم"
+
+msgid "No reviews yet"
+msgstr "لا توجد تقييمات بعد"
+
+msgid "Add to cart"
+msgstr "أضف إلى السلة"
+
+msgid "Nothing to compare yet"
+msgstr "لا توجد منتجات للمقارنة بعد"
+
+msgid "Press the scales on up to 4 products to see them side by side."
+msgstr "اضغط علامة الميزان على منتجات حتى 4 لتراها جنبًا إلى جنب."
 
 msgid "You are here"
 msgstr "أنت هنا"
@@ -471,14 +671,8 @@ msgstr "الرئيسية"
 msgid "Photo"
 msgstr "صورة"
 
-msgid "No reviews yet"
-msgstr "لا توجد تقييمات بعد"
-
 msgid "You save"
 msgstr "وفّر"
-
-msgid "Add to cart"
-msgstr "أضف إلى السلة"
 
 msgid "Pay cash on delivery"
 msgstr "ادفع نقدًا عند الاستلام"
@@ -491,6 +685,9 @@ msgstr "كود المنتج"
 
 msgid "About this product"
 msgstr "عن المنتج"
+
+msgid "Specifications"
+msgstr "المواصفات"
 
 msgid "Be the first to review this product."
 msgstr "كن أول من يقيّم هذا المنتج."
@@ -529,17 +726,11 @@ msgstr "السعر: من الأقل للأعلى"
 msgid "Price: high to low"
 msgstr "السعر: من الأعلى للأقل"
 
-msgid "Category"
-msgstr "القسم"
-
 msgid "All"
 msgstr "الكل"
 
 msgid "Brand"
 msgstr "الماركة"
-
-msgid "Price"
-msgstr "السعر"
 
 msgid "From"
 msgstr "من"
@@ -564,6 +755,12 @@ msgstr "لم نجد منتجات"
 
 msgid "Try another word or remove a filter."
 msgstr "جرّب كلمة أخرى أو أزل أحد عوامل التصفية."
+
+msgid "Your wishlist is empty"
+msgstr "المفضلة فارغة"
+
+msgid "Press the heart on a product to keep it here."
+msgstr "اضغط علامة القلب على أي منتج لتحتفظ به هنا."
 
 msgid "Thank you, your review was added."
 msgstr "شكرًا لك، تمت إضافة تقييمك."
@@ -632,6 +829,14 @@ msgstr ""
 "افتح صفحة «طلباتي». كل طلب يعرض المرحلة التي وصل إليها: استلمنا الطلب، أو "
 "قيد التجهيز، أو تم الشحن، أو تم التوصيل."
 
+msgid "Can I cancel my order?"
+msgstr "هل يمكنني إلغاء طلبي؟"
+
+msgid ""
+"Yes, from My orders, until we start preparing it. After that, please contact"
+" us."
+msgstr "نعم، من صفحة «طلباتي» قبل أن نبدأ تجهيزه. بعد ذلك تواصل معنا."
+
 msgid "Where do I enter a discount code?"
 msgstr "أين أكتب كود الخصم؟"
 
@@ -697,6 +902,9 @@ msgstr "ساعة أبل ألترا بسوار برتقالي"
 msgid "What customers say"
 msgstr "آراء العملاء"
 
+msgid "From the blog"
+msgstr "من المدونة"
+
 msgid "Modern"
 msgstr "الحديث"
 
@@ -759,12 +967,6 @@ msgstr "زيادة الكمية"
 
 msgid "Subtotal"
 msgstr "المجموع"
-
-msgid "Discount"
-msgstr "الخصم"
-
-msgid "Delivery"
-msgstr "التوصيل"
 
 msgid "Change the store look"
 msgstr "تغيير شكل المتجر"

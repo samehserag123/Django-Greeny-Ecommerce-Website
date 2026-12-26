@@ -25,13 +25,15 @@
             {% include 'include/rating.html' with prefix='details' %}
             <p class="details-price">{% if product.discount_percent %}<del>{{ product.old_price|money }}</del>{% endif %}<span>{{ product.price|money }}</span></p>
             <p class="details-desc">{{ product.display_subtitle }}</p>
-            <form class="details-add-group" action="{% url 'orders:add_to_cart' %}" method="post" data-add>
+            {% include 'include/stock.html' %}
+            {% if not product.sold_out %}<form class="details-add-group" action="{% url 'orders:add_to_cart' %}" method="post" data-add>
                 {% csrf_token %}
                 <input type="hidden" name="productid" value="{{ product.id|stringformat:'d' }}">
                 <input type="hidden" name="next" value="{{ product.get_absolute_url }}">
-                {% include 'includes/quantity.html' with value=1 %}
+                {% include 'includes/quantity.html' with value=1 max=product.max_quantity %}
                 <button class="product-add" type="submit"><i class="fas fa-shopping-basket"></i><span>{% trans "Add to cart" %}</span></button>
-            </form>
+            </form>{% endif %}
+            {% include 'include/card_tools.html' with labels=True %}
             <p class="classic-facts"><i class="fas fa-check"></i> {% trans "Pay cash on delivery" %}</p>
             <p class="classic-facts"><i class="fas fa-check"></i> {% trans "Delivery to your address" %}</p>
         </div>
@@ -39,6 +41,7 @@
 </div></div></section>
 <section class="inner-section"><div class="container">
     <div class="product-details-frame"><h2 class="frame-title">{% trans "About this product" %}</h2><div class="tab-descrip">{{ product.display_description|linebreaks }}</div></div>
+    {% if product.specs.all %}<div class="product-details-frame"><h2 class="frame-title">{% trans "Specifications" %}</h2>{% include 'include/specs.html' %}</div>{% endif %}
     <div class="product-details-frame" id="reviews"><h2 class="frame-title">{% trans "Reviews" %}</h2>
         {% for review in reviews %}<figure class="review">{% stars review.rate %}<blockquote dir="auto">{{ review.review }}</blockquote><figcaption>{{ review.user|default_if_none:"" }} <time datetime="{{ review.data|date:'c' }}">{{ review.data|date:"DATE_FORMAT" }}</time></figcaption></figure>{% empty %}<p>{% trans "Be the first to review this product." %}</p>{% endfor %}
     </div>

@@ -13,6 +13,7 @@ urlpatterns = [
     path('add-to-cart', views.add_to_cart, name='add_to_cart'),
     path('checkout', views.checkout, name='checkout'),
     path('done/<str:code>', views.order_success, name='order_success'),
+    path('cancel/<str:code>', views.cancel, name='cancel'),
     path('payment/success', views.payment_success, name='payment_success'),
     path('payment/cancel/<str:code>', views.payment_cancel, name='payment_cancel'),
     path('payment/webhook', views.stripe_webhook, name='stripe_webhook'),

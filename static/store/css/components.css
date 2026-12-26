@@ -132,6 +132,49 @@ th, td { padding: .6rem .7rem; text-align: start; border-block-end: 1px solid va
 th { color: var(--muted); font-weight: 600; }
 td a { color: var(--green); font-weight: 700; }
 
+.btn.danger { background: var(--sale); border-color: var(--sale); color: var(--white); }
+.cancel summary { color: var(--muted) !important; font-size: .95rem; }
+
+/* Wishlist, comparison, stock */
+.card-tools { position: absolute; z-index: 2; inset-block-start: .5rem; inset-inline-end: .5rem; display: grid; gap: .4rem; }
+.tool { display: flex; align-items: center; justify-content: center; gap: .5rem; min-width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); color: var(--muted); }
+.tool:hover { color: var(--green); border-color: var(--green); }
+.tool[aria-pressed=true] { color: var(--green); border-color: var(--green); background: #e6f4ec; }
+[data-toggle=wishlist] .tool[aria-pressed=true] { color: var(--sale); border-color: var(--sale); background: var(--sale-soft); }
+[data-toggle=wishlist] .tool[aria-pressed=true] .icon { fill: currentColor; }
+.buy .card-tools, .details-content .card-tools { position: static; display: flex; flex-wrap: wrap; gap: .7rem; margin-block: 1rem; }
+.buy .tool, .details-content .tool { height: 44px; padding-inline: 1rem; font-weight: 600; }
+.stock { color: var(--green); font-weight: 700; }
+.stock.low { color: #8a5300; }
+.stock.out { color: var(--sale); }
+.specs th, .specs td { white-space: normal; }
+.specs th { width: 40%; }
+.specs td { font-weight: 600; }
+.compare { min-width: 640px; table-layout: fixed; }
+.compare th, .compare td { white-space: normal; vertical-align: top; }
+.compare thead th { color: var(--ink); }
+.compare thead a { display: grid; gap: .5rem; color: inherit; font-weight: 700; }
+.compare thead img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 8px; }
+.compare tr > :first-child { width: 130px; }
+
+/* Product grids and articles */
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; }
+.posts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.post-card { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--white); }
+.post-card:hover { border-color: var(--green); }
+.post-card a { display: block; height: 100%; color: inherit; }
+.post-card img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+.post-card div { display: grid; gap: .4rem; padding: 1rem 1.25rem 1.25rem; }
+.post-card time { font-size: .9rem; color: var(--muted); }
+.post-card p { color: var(--muted); margin: 0; }
+.post { max-width: 760px; margin-inline: auto; }
+.post > img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: contain; background: var(--white); border-radius: var(--radius); margin-block: 1rem 1.5rem; }
+.text { line-height: 1.9; overflow-wrap: anywhere; }
+.text h2 { margin-block: 1.6rem .5rem; font-size: 1.3rem; }
+.text > :first-child { margin-block-start: 0; }
+.text p { margin-block-end: .9rem; }
+.text ul { list-style: disc; padding-inline-start: 1.4rem; margin-block-end: .9rem; }
+
 .toasts { position: fixed; z-index: 40; inset-block-end: 1.25rem; inset-inline: 1rem; display: grid; justify-items: center; gap: .5rem; pointer-events: none; }
 .toast { padding: .7rem 1.4rem; border-radius: 10px; background: var(--night); color: var(--white); font-weight: 600; box-shadow: 0 8px 28px #10201a40; }
 .toast.error { background: var(--sale); }
@@ -139,6 +182,7 @@ td a { color: var(--green); font-weight: 700; }
 @media (max-width: 1020px) {
     .split { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
     .stats { grid-template-columns: repeat(3, 1fr); }
+    .grid, .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
     .fields { grid-template-columns: 1fr; }
@@ -149,4 +193,9 @@ td a { color: var(--green); font-weight: 700; }
     .lines li > form:last-child { grid-row: 1; grid-column: 3; }
     .panel { padding: 1.1rem; }
     .stats { grid-template-columns: 1fr 1fr; }
+    .grid, .grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+    .posts { grid-template-columns: minmax(0, 1fr); }
+    .card-tools { inset-block-start: .35rem; inset-inline-end: .35rem; }
+    .card-tools .tool { min-width: 36px; height: 36px; }
 }
+.toast.warning { background: #7a4d00; }

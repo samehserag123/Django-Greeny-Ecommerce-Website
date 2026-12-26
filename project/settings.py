@@ -50,12 +50,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.sitemaps',
     'rest_framework',
     'rest_framework.authtoken',
     'django_filters',
     'product',
     'orders',
     'settings',
+    'content',
     'taggit',
     'dj_rest_auth',
 ]
@@ -209,9 +211,14 @@ EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
 EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = 10  # seconds; order emails are sent while the buyer waits
 EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'webmaster@localhost')
 EMAIL_BACKEND = 'django.core.mail.backends.%s.EmailBackend' % ('smtp' if EMAIL_HOST else 'console')
+
+# Where the store hears about new orders; empty means nobody is told by email.
+ORDERS_EMAIL = os.environ.get('ORDERS_EMAIL', '')
+ORDERS_EMAIL_LANGUAGE = os.environ.get('ORDERS_EMAIL_LANGUAGE', 'ar')
 
 # New accounts must confirm a code by email, but only once email can really be sent.
 REQUIRE_EMAIL_ACTIVATION = env_bool('REQUIRE_EMAIL_ACTIVATION', bool(EMAIL_HOST))

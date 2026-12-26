@@ -15,6 +15,9 @@ FLAG_TYPES = (
     ('Sale', _('Sale')),
 )
 
+MAX_QUANTITY = 99  # of one product in one order
+LOW_STOCK = 5
+
 
 def unique_slug(instance, text, fallback):
     """Slug for `text` that no other row of the same model uses."""
@@ -70,6 +73,8 @@ class Product(models.Model):
                                  null=True, blank=True, verbose_name=_('category'))
     brand = models.ForeignKey('Brand', related_name='product_brand', on_delete=models.SET_NULL,
                               null=True, blank=True, verbose_name=_('brand'))
+    stock = models.PositiveIntegerField(_('stock'), null=True, blank=True,
+                                        help_text=_('Leave empty if you do not count this product.'))
     is_active = models.BooleanField(_('shown in the store'), default=True, db_index=True)
     tags = TaggableManager(blank=True)
     slug = models.SlugField(null=True, blank=True)
@@ -107,6 +112,18 @@ class Product(models.Model):
         if self.old_price and self.old_price > self.price:
             return round((1 - self.price / self.old_price) * 100)
         return 0
+
+    @property
+    def sold_out(self):
+        return self.stock == 0
+
+    @property
+    def max_quantity(self):
+        return MAX_QUANTITY if self.stock is None else min(self.stock, MAX_QUANTITY)
+
+    @property
+    def few_left(self):
+        return self.stock if self.stock and self.stock <= LOW_STOCK else None
 
     def avg_rate(self):
         # .all() reuses prefetched reviews on listing pages.
@@ -158,3 +175,39 @@ class ProductImages(models.Model):
 
     def __str__(self):
         return str(self.Product)
+
+
+class ProductSpec(models.Model):
+    """One line of the specifications table. Products are compared by lines with the same name."""
+    product = models.ForeignKey(Product, related_name='specs', on_delete=models.CASCADE)
+    name = models.CharField(_('name'), max_length=60)
+    name_ar = models.CharField(_('name (Arabic)'), max_length=60, blank=True)
+    value = models.CharField(_('value'), max_length=120)
+    value_ar = models.CharField(_('value (Arabic)'), max_length=120, blank=True)
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = _('specification')
+        verbose_name_plural = _('specifications')
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def display_name(self):
+        return localized(self, 'name')
+
+    @property
+    def display_value(self):
+        return localized(self, 'value')
+
+
+class WishlistItem(models.Model):
+    user = models.ForeignKey(User, related_name='wishlist', on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, related_name='+', on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'product'], name='one_wish_per_product')]
+
+    def __str__(self):
+        return f'{self.user}: {self.product}'

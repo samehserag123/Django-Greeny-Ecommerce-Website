@@ -1,0 +1,1 @@
+{% load i18n %}{% if product.sold_out %}<p class="stock out">{% trans "Sold out" %}</p>{% elif product.few_left %}<p class="stock low">{% blocktrans with n=product.few_left %}Left in stock: {{ n }}{% endblocktrans %}</p>{% elif product.stock %}<p class="stock">{% trans "In stock" %}</p>{% endif %}

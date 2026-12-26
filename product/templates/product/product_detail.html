@@ -24,13 +24,15 @@
             {% with rate=product.avg_rate %}<a class="rating" href="#reviews">{% if rate %}{% stars rate %}<span>{{ rate }} ({{ product.product_review.all|length }})</span>{% else %}{% trans "No reviews yet" %}{% endif %}</a>{% endwith %}
             <p class="lead">{{ product.display_subtitle }}</p>
             <div class="price big">{{ product.price|money }}{% if product.discount_percent %}<del>{{ product.old_price|money }}</del><span class="save">{% trans "You save" %} <bdi dir="ltr">{{ product.discount_percent }}%</bdi></span>{% endif %}</div>
-            <form class="buy-row" action="{% url 'orders:add_to_cart' %}" method="post" data-add>
+            {% include 'include/stock.html' %}
+            {% if not product.sold_out %}<form class="buy-row" action="{% url 'orders:add_to_cart' %}" method="post" data-add>
                 {% csrf_token %}
                 <input type="hidden" name="productid" value="{{ product.id|stringformat:'d' }}">
                 <input type="hidden" name="next" value="{{ product.get_absolute_url }}">
-                {% include 'includes/quantity.html' with value=1 %}
+                {% include 'includes/quantity.html' with value=1 max=product.max_quantity %}
                 <button class="btn" type="submit">{% icon 'cart' %} {% trans "Add to cart" %}</button>
-            </form>
+            </form>{% endif %}
+            {% include 'include/card_tools.html' with labels=True %}
             <ul class="facts">
                 <li>{% icon 'cash' %}{% trans "Pay cash on delivery" %}</li>
                 <li>{% icon 'truck' %}{% trans "Delivery to your address" %}</li>
@@ -43,6 +45,11 @@
         <h2>{% trans "About this product" %}</h2>
         {{ product.display_description|linebreaks }}
     </section>
+
+    {% if product.specs.all %}<section class="prose">
+        <h2>{% trans "Specifications" %}</h2>
+        {% include 'include/specs.html' %}
+    </section>{% endif %}
 
     <section id="reviews" class="two-col">
         <div>

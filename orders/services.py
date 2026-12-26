@@ -1,16 +1,24 @@
 """Cart and order rules. Prices and totals are always worked out here, never taken from the browser."""
 import datetime
+import time
 
 import stripe
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Case, F, Value, When
+from django.utils.translation import get_language
 
+from product.models import Product
 from settings.models import DeliveryFee
 
 from .models import Cart, CartDetail, Coupon, Order, OredrDetail
 
-MAX_QUANTITY = 99
+# How long a buyer has to pay by card before the products go back on sale. Stripe's minimum is 30 minutes.
+PAYMENT_WINDOW = 35 * 60
+
+
+class OutOfStock(Exception):
+    """The cart asks for more than is left."""
 
 
 def get_active_cart(user):
@@ -19,28 +27,41 @@ def get_active_cart(user):
 
 
 def set_quantity(cart, product, quantity):
-    quantity = max(1, min(quantity, MAX_QUANTITY))
+    """Returns the quantity really set: never more than is in stock, and 0 if the product is sold out."""
+    quantity = min(max(quantity, 1), product.max_quantity)
+    if not quantity:
+        return 0
     CartDetail.objects.update_or_create(cart=cart, product=product, defaults={
         'quantity': quantity,
         'price': product.price,
         'total': round(product.price * quantity, 2),
     })
+    return quantity
 
 
 def add_product(cart, product, quantity):
+    """Returns how many were added."""
     line = CartDetail.objects.filter(cart=cart, product=product).first()
-    set_quantity(cart, product, quantity + (line.quantity if line else 0))
+    before = line.quantity if line else 0
+    return max(0, set_quantity(cart, product, quantity + before) - before)
 
 
 def refresh_lines(cart):
-    """Lines at today's prices, without products that are no longer sold."""
-    lines = []
+    """Lines at today's prices, without products that are no longer sold.
+
+    `cart.changed` is set when a line had to be removed or reduced.
+    """
+    lines, cart.changed = [], False
     for line in cart.cart_detail.select_related('product').order_by('id'):
-        if line.product is None or not line.product.is_active:
+        if line.product is None or not line.product.is_active or line.product.sold_out:
             line.delete()
+            cart.changed = True
             continue
-        total = round(line.product.price * line.quantity, 2)
-        if (line.price, line.total) != (line.product.price, total):
+        quantity = min(line.quantity, line.product.max_quantity)
+        cart.changed = cart.changed or quantity != line.quantity
+        total = round(line.product.price * quantity, 2)
+        if (line.quantity, line.price, line.total) != (quantity, line.product.price, total):
+            line.quantity = quantity
             line.price, line.total = line.product.price, total
             line.save()
         lines.append(line)
@@ -74,17 +95,28 @@ def close_cart(order):
 
 @transaction.atomic
 def place_order(user, details, payment_method='cod', coupon=None):
-    """Turn the active cart into an order. Returns None if the cart is empty."""
+    """Turn the active cart into an order. Returns None if the cart is empty.
+
+    Raises OutOfStock, changing nothing, if the products ran out since the buyer last saw the cart.
+    """
     cart = Cart.objects.select_for_update().filter(user=user, status='Inprogress').order_by('-id').first()
     lines = refresh_lines(cart) if cart else []
+    if cart and cart.changed:
+        raise OutOfStock
     if not lines:
         return None
+    for line in lines:
+        # The check and the change are one step, so two buyers can't both get the last piece.
+        counted = Product.objects.filter(pk=line.product_id, stock__isnull=False)
+        if counted.exists() and not counted.filter(stock__gte=line.quantity).update(stock=F('stock') - line.quantity):
+            raise OutOfStock
     # Taking the coupon this way means two buyers can't both use the last one.
     if coupon and not Coupon.objects.filter(pk=coupon.pk, quantity__gt=0).update(quantity=F('quantity') - 1):
         coupon = None
     amounts = totals(lines, coupon)
     order = Order.objects.create(
         user=user, cart=cart, coupon=coupon, payment_method=payment_method,
+        stock_taken=True, language=get_language() or settings.LANGUAGE_CODE,
         status='Pending' if payment_method == 'card' else 'Recieved',
         discount=amounts['discount'], delivery_fee=amounts['delivery_fee'], **details)
     OredrDetail.objects.bulk_create([
@@ -96,10 +128,42 @@ def place_order(user, details, payment_method='cod', coupon=None):
     return order
 
 
-def cancel_pending(order):
-    """Give up on an unpaid card order and put its coupon back."""
-    if Order.objects.filter(pk=order.pk, status='Pending').update(status='Cancelled') and order.coupon_id:
+@transaction.atomic
+def release_stock(order):
+    """Put a cancelled order's products back on sale. Safe to call twice."""
+    if Order.objects.filter(pk=order.pk, stock_taken=True).update(stock_taken=False):
+        for line in order.order_detail.all():
+            Product.objects.filter(pk=line.product_id, stock__isnull=False).update(stock=F('stock') + line.quantity)
+    order.stock_taken = False
+
+
+@transaction.atomic
+def retake_stock(order):
+    """For an order that comes back after it was cancelled. It is already promised, so stock stops at 0."""
+    if Order.objects.filter(pk=order.pk, stock_taken=False).update(stock_taken=True):
+        for line in order.order_detail.all():
+            Product.objects.filter(pk=line.product_id, stock__isnull=False).update(stock=Case(
+                When(stock__gte=line.quantity, then=F('stock') - line.quantity), default=Value(0)))
+    order.stock_taken = True
+
+
+@transaction.atomic
+def cancel_order(order, status):
+    """Cancel an unpaid order that is still in `status`; its coupon and products become available again."""
+    if not Order.objects.filter(pk=order.pk, status=status, is_paid=False).update(status='Cancelled'):
+        return False
+    if order.coupon_id:
         Coupon.objects.filter(pk=order.coupon_id).update(quantity=F('quantity') + 1)
+    release_stock(order)
+    order.status = 'Cancelled'
+    return True
+
+
+def cancel_expired(session):
+    """Stripe closed a payment page that nobody paid on."""
+    order = Order.objects.filter(pk=(session['metadata'] or {}).get('order_id'), payment_method='card').first()
+    if order:
+        cancel_order(order, 'Pending')
 
 
 def create_payment_session(order, success_url, cancel_url, product_name):
@@ -116,6 +180,7 @@ def create_payment_session(order, success_url, cancel_url, product_name):
             },
         }],
         metadata={'order_id': order.pk},
+        expires_at=int(time.time()) + PAYMENT_WINDOW,
         success_url=success_url,
         cancel_url=cancel_url,
     )
@@ -123,12 +188,18 @@ def create_payment_session(order, success_url, cancel_url, product_name):
 
 @transaction.atomic
 def confirm_payment(session):
-    """Mark the session's order as paid. Safe to call twice; returns the order, or None if unpaid."""
+    """Mark the session's order as paid. Safe to call twice.
+
+    Returns the order, or None if unpaid; `order.just_paid` tells the first call from repeats.
+    """
     if session['payment_status'] != 'paid':
         return None
     order_id = (session['metadata'] or {}).get('order_id')
     order = Order.objects.select_for_update().filter(pk=order_id, payment_method='card').first()
-    if order and not order.is_paid:
+    if order:
+        order.just_paid = not order.is_paid
+    if order and order.just_paid:
+        retake_stock(order)
         order.is_paid = True
         order.status = 'Recieved'
         order.save()

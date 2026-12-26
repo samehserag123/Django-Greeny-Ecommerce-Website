@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from orders.models import ORDER_STATUS, Order
-from product.models import Brand, Product, ProductReview
+from product.models import LOW_STOCK, Brand, Product, ProductReview
 
 from .forms import AddressForm, NameForm, PhoneForm, SignupForm
 from .models import UserAddress, UserNumbers
@@ -106,6 +106,7 @@ def dashboard(request):
         'reviews': ProductReview.objects.count(),
         'orders': sum(per_status.values()),
         'statuses': [(label, per_status.get(value, 0)) for value, label in ORDER_STATUS],
+        'low_stock': Product.objects.filter(is_active=True, stock__lte=LOW_STOCK).order_by('stock', 'name')[:10],
         'recent_orders': Order.objects.select_related('user').prefetch_related('order_detail').order_by('-order_time')[:8],
     })
 

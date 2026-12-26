@@ -11,7 +11,7 @@
                 <a href="{{ line.product.get_absolute_url }}"><img src="{{ line.product.image.url }}" alt="{{ line.product.display_name }}"></a>
                 <div class="line-text"><a href="{{ line.product.get_absolute_url }}">{{ line.product.display_name }}</a><span class="muted">{{ line.price|money }}</span></div>
                 <form action="{% url 'orders:update_line' line.id %}" method="post" data-autosubmit>
-                    {% csrf_token %}{% include 'includes/quantity.html' with value=line.quantity %}
+                    {% csrf_token %}{% include 'includes/quantity.html' with value=line.quantity max=line.product.max_quantity %}
                     <noscript><button type="submit">{% trans "Update" %}</button></noscript>
                 </form>
                 <strong class="line-total">{{ line.total|money }}</strong>

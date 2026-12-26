@@ -1,0 +1,9 @@
+{% load store %}{% if canonical %}{% absolute canonical as page_url %}{% else %}{% absolute request.path as page_url %}{% endif %}
+    <link rel="canonical" href="{{ page_url }}">
+    <meta property="og:url" content="{{ page_url }}">
+    <meta property="og:site_name" content="{% firstof company.display_name 'Greeny' %}">
+    <meta property="og:title" content="{% firstof share_title company.display_name 'Greeny' %}">
+    <meta property="og:type" content="website">
+    {% if share_image %}<meta property="og:image" content="{% absolute share_image %}">
+    <meta name="twitter:card" content="summary_large_image">{% endif %}
+    {% if structured_data %}{% json_ld structured_data %}{% endif %}

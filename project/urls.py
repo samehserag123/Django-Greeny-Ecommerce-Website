@@ -17,6 +17,9 @@ from django.contrib import admin
 from django.urls import path , include
 from django.conf.urls.static import static
 from django.conf import settings
+from django.contrib.sitemaps.views import sitemap
+from product import lists
+from settings.seo import SITEMAPS, robots
 from settings.views import home, info_page, set_theme
 
 urlpatterns = [
@@ -28,6 +31,13 @@ urlpatterns = [
     path('about/', info_page, {'template': 'about'}, name='about'),
     path('contact/', info_page, {'template': 'contact'}, name='contact'),
     path('faq/', info_page, {'template': 'faq'}, name='faq'),
+    path('wishlist/', lists.wishlist, name='wishlist'),
+    path('wishlist/<int:pk>', lists.toggle_wishlist, name='toggle_wishlist'),
+    path('compare/', lists.compare, name='compare'),
+    path('compare/<int:pk>', lists.toggle_compare, name='toggle_compare'),
+    path('sitemap.xml', sitemap, {'sitemaps': SITEMAPS}, name='sitemap'),
+    path('robots.txt', robots, name='robots'),
+    path('', include('content.urls')),
     path('admin/', admin.site.urls),
     path('products/',include('product.urls',namespace='products')),
     path('orders/',include('orders.urls',namespace='orders')),

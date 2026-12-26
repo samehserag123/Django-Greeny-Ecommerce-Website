@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block title %}{% trans "Blog" %} | {% endblock %}
+{% block body %}
+<div class="wrap page">
+    <div class="page-head"><h1>{% trans "Blog" %}</h1></div>
+    {% if page_obj.object_list %}<div class="posts">{% for article in page_obj %}{% include 'content/_card.html' %}{% endfor %}</div>{% include 'includes/pages.html' %}
+    {% else %}<div class="empty"><h2>{% trans "No articles yet" %}</h2></div>{% endif %}
+</div>
+{% endblock %}

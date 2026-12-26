@@ -8,6 +8,8 @@ from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from settings.seo import product_data
+
 from .forms import ProductReviewForm
 from .models import Brand, Category, Product
 
@@ -69,6 +71,7 @@ def product_list(request, brand=None):
     return render(request, 'product/product_list.html', {
         'page_obj': page,
         'brand': brand,
+        'canonical': category.get_absolute_url() if category and not brand else request.path,
         'brands': Brand.objects.filter(is_active=True, product_brand__is_active=True).distinct().order_by('name'),
         'category': category,
         'query': query,
@@ -82,7 +85,7 @@ def product_list(request, brand=None):
 
 
 def get_product(slug):
-    product = active_products().prefetch_related('product_images').filter(slug=slug).first()
+    product = active_products().prefetch_related('product_images', 'specs').filter(slug=slug).first()
     if product is None:
         raise Http404
     return product
@@ -95,6 +98,9 @@ def product_detail(request, slug):
         related = related.filter(category=product.category)
     return render(request, 'product/product_detail.html', {
         'product': product,
+        'share_title': product.display_name,
+        'share_image': product.image.url,
+        'structured_data': product_data(request, product),
         'reviews': product.product_review.select_related('user').order_by('-data')[:50],
         'related_products': related.order_by('-id')[:4],
     })

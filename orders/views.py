@@ -5,21 +5,17 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from product.models import Product
+from utils.requests import is_ajax, safe_next
 
-from . import services
+from . import emails, services
 from .cart_context_processor import cart_summary
 from .forms import CheckoutForm
 from .models import CartDetail, Order
-
-
-def is_ajax(request):
-    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
 
 
 def read_quantity(request):
@@ -44,15 +40,27 @@ def add_to_cart(request):
         login_url = f"{reverse('login')}?next={product.get_absolute_url()}"
         return JsonResponse({'login': login_url}, status=401) if is_ajax(request) else redirect(login_url)
 
-    services.add_product(services.get_active_cart(request.user), product, read_quantity(request))
-    message = _('Added to your cart.')
+    wanted = read_quantity(request)
+    added = services.add_product(services.get_active_cart(request.user), product, wanted)
+    if added == wanted:
+        message = _('Added to your cart.')
+    elif product.sold_out:
+        message = _('This product is sold out.')
+    else:
+        message = _('Only %(n)d available, and that is what your cart has now.') % {'n': product.max_quantity}
     if is_ajax(request):
-        return JsonResponse({'message': message, 'count': cart_summary(request)['cart_count']})
-    messages.success(request, message)
-    target = request.POST.get('next', '')
-    if not url_has_allowed_host_and_scheme(target, {request.get_host()}, request.is_secure()):
-        target = reverse('orders:cart')
-    return redirect(target)
+        return JsonResponse({'message': message, 'count': cart_summary(request)['cart_count'], 'ok': added == wanted})
+    (messages.success if added == wanted else messages.warning)(request, message)
+    return redirect(safe_next(request, reverse('orders:cart')))
+
+
+def current_lines(request):
+    """The cart's lines, telling the buyer if any had to change."""
+    cart = services.get_active_cart(request.user)
+    lines = services.refresh_lines(cart)
+    if cart.changed:
+        messages.warning(request, _('Some products ran out, so we updated your cart. Please check it.'))
+    return lines, cart.changed
 
 
 def session_coupon(request):
@@ -66,7 +74,7 @@ def session_coupon(request):
 
 @login_required
 def cart(request):
-    lines = services.refresh_lines(services.get_active_cart(request.user))
+    lines, _changed = current_lines(request)
     coupon = session_coupon(request)
     return render(request, 'orders/cart.html', {
         'lines': lines, 'coupon': coupon, **services.totals(lines, coupon)})
@@ -101,7 +109,9 @@ def apply_coupon(request):
 
 @login_required
 def checkout(request):
-    lines = services.refresh_lines(services.get_active_cart(request.user))
+    lines, changed = current_lines(request)
+    if changed:
+        return redirect('orders:cart')
     if not lines:
         messages.info(request, _('Your cart is empty.'))
         return redirect('orders:cart')
@@ -111,12 +121,16 @@ def checkout(request):
         form = CheckoutForm(request.POST)
         if form.is_valid():
             by_card = request.POST.get('payment_method') == 'card' and bool(settings.STRIPE_SECRET_KEY)
-            order = services.place_order(request.user, form.cleaned_data, 'card' if by_card else 'cod', coupon)
+            try:
+                order = services.place_order(request.user, form.cleaned_data, 'card' if by_card else 'cod', coupon)
+            except services.OutOfStock:
+                order = None  # The cart page explains what changed.
             if order is None:
                 return redirect('orders:cart')
             if by_card:
                 return start_card_payment(request, order)
             request.session.pop('coupon', None)
+            emails.order_placed(request, order)
             return redirect('orders:order_success', code=order.code)
     else:
         address = request.user.user_address.last()
@@ -141,7 +155,7 @@ def start_card_payment(request, order):
             order, success + '?session_id={CHECKOUT_SESSION_ID}', cancel,
             _('Order %(code)s') % {'code': order.code})
     except stripe.error.StripeError:
-        services.cancel_pending(order)
+        services.cancel_order(order, 'Pending')
         messages.error(request, _('Card payment is not available right now. Try again or pay on delivery.'))
         return redirect('orders:checkout')
     return redirect(session.url)
@@ -159,12 +173,26 @@ def payment_success(request):
         messages.error(request, _('We could not confirm this payment.'))
         return redirect('orders:order_list')
     request.session.pop('coupon', None)
+    if order.just_paid:
+        emails.order_placed(request, order)
     return redirect('orders:order_success', code=order.code)
+
+
+@require_POST
+@login_required
+def cancel(request, code):
+    order = get_object_or_404(Order, code=code, user=request.user)
+    if services.cancel_order(order, 'Recieved'):
+        messages.success(request, _('Your order was cancelled.'))
+        emails.status_changed(request, order)
+    else:
+        messages.error(request, _('This order can no longer be cancelled here. Please contact us.'))
+    return redirect('orders:order_list')
 
 
 @login_required
 def payment_cancel(request, code):
-    services.cancel_pending(get_object_or_404(Order, code=code, user=request.user))
+    services.cancel_order(get_object_or_404(Order, code=code, user=request.user), 'Pending')
     messages.info(request, _('Payment was cancelled. Your cart is still here.'))
     return redirect('orders:cart')
 
@@ -181,7 +209,11 @@ def stripe_webhook(request):
     except (ValueError, stripe.error.SignatureVerificationError):
         return HttpResponse(status=400)
     if event['type'] == 'checkout.session.completed':
-        services.confirm_payment(event['data']['object'])
+        order = services.confirm_payment(event['data']['object'])
+        if order and order.just_paid:
+            emails.order_placed(request, order)
+    elif event['type'] == 'checkout.session.expired':
+        services.cancel_expired(event['data']['object'])
     return HttpResponse(status=200)
 
 

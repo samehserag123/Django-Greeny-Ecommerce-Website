@@ -16,6 +16,7 @@
             {% endfor %}
         </ul>
         {% include 'includes/summary.html' with subtotal=order.subtotal discount=order.discount delivery_fee=order.delivery_fee total=order.total %}
+        {% if order.can_cancel %}<details class="cancel"><summary>{% trans "Cancel this order" %}</summary><form action="{% url 'orders:cancel' order.code %}" method="post" data-once>{% csrf_token %}<button class="btn danger" type="submit">{% trans "Yes, cancel the order" %}</button></form></details>{% endif %}
     </article>
     {% empty %}
     <div class="empty"><h2>{% trans "No orders yet" %}</h2><a class="btn" href="{% url 'products:product_list' %}">{% trans "Browse products" %}</a></div>

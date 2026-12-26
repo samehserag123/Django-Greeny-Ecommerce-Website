@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Brand, Category, Product, ProductImages, ProductReview
+from .models import Brand, Category, Product, ProductImages, ProductReview, ProductSpec
 
 
 class ProductImagesInline(admin.TabularInline):
@@ -8,10 +8,15 @@ class ProductImagesInline(admin.TabularInline):
     extra = 1
 
 
+class ProductSpecInline(admin.TabularInline):
+    model = ProductSpec
+    extra = 1
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    inlines = [ProductImagesInline]
-    list_display = ['name', 'name_ar', 'category', 'brand', 'price', 'old_price', 'flag', 'is_active']
+    inlines = [ProductSpecInline, ProductImagesInline]
+    list_display = ['name', 'name_ar', 'category', 'brand', 'price', 'old_price', 'stock', 'flag', 'is_active']
     list_editable = ['price', 'old_price', 'flag', 'is_active']
     list_filter = ['is_active', 'category', 'flag']
     search_fields = ['name', 'name_ar', 'sku']
